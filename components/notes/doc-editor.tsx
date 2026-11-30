@@ -9,6 +9,7 @@ import type { DocContent, Note, NoteContent } from "@/lib/notes/types";
 import { FormatBar } from "@/components/notes/format-bar";
 import { NoteFrame } from "@/components/notes/note-frame";
 import { ExportButton } from "@/components/notes/export-button";
+import { PrintNoteButton } from "@/components/notes/print-note-button";
 import { useMessages } from "@/components/i18n-provider";
 import { useNoteAutosave } from "@/components/notes/use-note-autosave";
 import { normalizeDocHtml, plainTextHtml, restoreDocFormatting } from "@/lib/notes/doc-formatting";
@@ -115,6 +116,7 @@ export function DocEditor({
       onKeepMine={autosave.keepMine}
       actions={
         <>
+          <PrintNoteButton format={note.format} title={autosave.title} read={readDraft} />
           <ExportButton format={note.format} title={autosave.title} read={readDraft} />
           {actions}
         </>

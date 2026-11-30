@@ -340,6 +340,7 @@ export interface Messages {
     tryApp: string;
   };
   export: {
+    print: string;
     action: string;
     failed: string;
   };

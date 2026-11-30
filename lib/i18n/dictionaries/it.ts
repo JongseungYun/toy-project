@@ -337,6 +337,7 @@ export const it: Messages = {
     tryApp: "Apri Amu Note",
   },
   export: {
+    print: "Stampa o salva come PDF",
     action: "Esporta come file",
     failed: "Esportazione non riuscita. Riprova tra poco.",
   },

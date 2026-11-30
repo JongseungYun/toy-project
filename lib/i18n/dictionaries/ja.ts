@@ -337,6 +337,7 @@ export const ja: Messages = {
     tryApp: "アムノートを開く",
   },
   export: {
+    print: "印刷・PDFに保存",
     action: "ファイルに書き出す",
     failed: "書き出せませんでした。しばらくしてからもう一度お試しください。",
   },

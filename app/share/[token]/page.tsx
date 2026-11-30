@@ -6,6 +6,7 @@ import { displayTitle, formatLabel, formatUpdatedAt } from "@/lib/notes/display"
 import { getSharedNote } from "@/lib/notes/queries";
 import { getMessages } from "@/lib/i18n/server";
 import { NoteReader } from "@/components/notes/note-reader";
+import { SharedNotePrintButton } from "@/components/notes/print-note-button";
 import { Button } from "@/components/ui/button";
 import {
   Empty,
@@ -47,8 +48,8 @@ export default async function SharedNotePage({
   const note = await getSharedNote(token);
 
   return (
-    <div className="flex min-h-svh flex-col bg-muted p-4 sm:p-6">
-      <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col overflow-hidden rounded-3xl bg-card shadow-md ring-1 ring-foreground/5">
+    <div className={`flex min-h-svh flex-col bg-muted p-4 sm:p-6 ${note ? "note-print shared-note-print" : ""}`}>
+      <div className="shared-note-card mx-auto flex w-full max-w-3xl flex-1 flex-col overflow-hidden rounded-3xl bg-card shadow-md ring-1 ring-foreground/5">
         {note ? (
           <>
             <header className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
@@ -67,6 +68,7 @@ export default async function SharedNotePage({
                   yesterday: t.note.yesterday,
                 })}
               </span>
+              <SharedNotePrintButton />
             </header>
 
             <div className="min-h-0 flex-1 overflow-y-auto">

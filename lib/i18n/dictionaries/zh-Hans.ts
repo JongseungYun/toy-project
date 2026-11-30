@@ -337,6 +337,7 @@ export const zhHans: Messages = {
     tryApp: "打开阿木笔记",
   },
   export: {
+    print: "打印或另存为 PDF",
     action: "导出为文件",
     failed: "导出失败。请稍后再试。",
   },

@@ -337,6 +337,7 @@ export const ko: Messages = {
     tryApp: "아무노트 열기",
   },
   export: {
+    print: "인쇄·PDF 저장",
     action: "파일로 내보내기",
     failed: "내보내지 못했습니다. 잠시 후 다시 시도해 주세요.",
   },

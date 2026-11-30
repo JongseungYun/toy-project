@@ -27,6 +27,7 @@ import { CanvasShape } from "@/components/notes/canvas-figure";
 import { DrawBar } from "@/components/notes/draw-bar";
 import { NoteFrame } from "@/components/notes/note-frame";
 import { ExportButton } from "@/components/notes/export-button";
+import { PrintNoteButton } from "@/components/notes/print-note-button";
 import { CopySketchButton } from "@/components/notes/copy-sketch-button";
 import { useMessages } from "@/components/i18n-provider";
 import { useNoteAutosave } from "@/components/notes/use-note-autosave";
@@ -464,6 +465,7 @@ export function CanvasEditor({
           >
             <ArrowClockwiseIcon />
           </Button>
+          <PrintNoteButton format={note.format} title={autosave.title} read={readDraft} />
           <ExportButton format={note.format} title={autosave.title} read={readDraft} />
           {actions}
           </>

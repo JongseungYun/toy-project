@@ -337,6 +337,7 @@ export const zhHant: Messages = {
     tryApp: "開啟阿木筆記",
   },
   export: {
+    print: "列印或儲存為 PDF",
     action: "匯出成檔案",
     failed: "匯出失敗。請稍後再試。",
   },
