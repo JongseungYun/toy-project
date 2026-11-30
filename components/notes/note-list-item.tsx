@@ -64,6 +64,7 @@ export function NoteListItem({
   locale,
   href,
   folderLabel,
+  selection,
 }: {
   note: NoteSummary;
   active: boolean;
@@ -73,6 +74,7 @@ export function NoteListItem({
   locale: string;
   href?: string;
   folderLabel?: string;
+  selection?: { checked: boolean; disabled: boolean; toggle: () => void };
 }) {
   const title = displayTitle(note, t);
   const background = parseBackground(note.background);
@@ -81,6 +83,56 @@ export function NoteListItem({
     imageUrlOf(background, backgroundUrls),
   );
 
+  const content = (
+    <>
+      <span
+        style={surface}
+        data-testid="note-thumb"
+        className="flex size-14 flex-none overflow-hidden rounded-md border border-sidebar-border bg-card"
+      >
+        {note.format === "canvas" ? (
+          <CanvasThumb preview={note.preview} />
+        ) : (
+          <TextThumb title={title} preview={note.preview} />
+        )}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[13px] font-semibold">
+          {title}
+        </span>
+        <span className="mt-0.5 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+          <span className="rounded-full border border-border bg-muted px-1.5 py-px text-[10px] whitespace-nowrap">
+            {formatLabel(t, note.format)}
+          </span>
+          {formatUpdatedAt(note.updatedAt, {
+            locale,
+            yesterday: t.note.yesterday,
+          })}
+        </span>
+        {folderLabel && (
+          <span
+            className="mt-0.5 block truncate text-[11px] text-muted-foreground"
+            title={folderLabel}
+          >
+            {folderLabel}
+          </span>
+        )}
+      </span>
+    </>
+  );
+  const rowClass = cn(
+    "flex min-w-0 items-center gap-2.5 rounded-xl border border-transparent p-1.5 text-left transition-colors hover:bg-sidebar-accent",
+    (selection ? selection.checked : active) && "border-sidebar-border bg-sidebar-accent",
+  );
+  if (selection) {
+    return (
+      <label className={cn(rowClass, "shrink-0 cursor-pointer")}>
+        <input type="checkbox" checked={selection.checked} disabled={selection.disabled}
+          aria-label={title} onChange={selection.toggle} />
+        {content}
+      </label>
+    );
+  }
   return (
     <div data-testid="note-row" className="flex min-w-0 items-start gap-0.5">
       <Link
@@ -92,44 +144,9 @@ export function NoteListItem({
           event.dataTransfer.effectAllowed = "move";
         }}
         aria-current={active ? "page" : undefined}
-        className={cn(
-          "flex min-w-0 flex-1 items-center gap-2.5 rounded-xl border border-transparent p-1.5 text-left transition-colors hover:bg-sidebar-accent",
-          active && "border-sidebar-border bg-sidebar-accent",
-        )}
+        className={cn(rowClass, "flex-1")}
       >
-        <span
-          style={surface}
-          data-testid="note-thumb"
-          className="flex size-14 flex-none overflow-hidden rounded-md border border-sidebar-border bg-card"
-        >
-          {note.format === "canvas" ? (
-            <CanvasThumb preview={note.preview} />
-          ) : (
-            <TextThumb title={title} preview={note.preview} />
-          )}
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-[13px] font-semibold">
-            {title}
-          </span>
-          <span className="mt-0.5 flex items-center gap-1.5 text-[11px] text-muted-foreground">
-            <span className="rounded-full border border-border bg-muted px-1.5 py-px text-[10px] whitespace-nowrap">
-              {formatLabel(t, note.format)}
-            </span>
-            {formatUpdatedAt(note.updatedAt, {
-              locale,
-              yesterday: t.note.yesterday,
-            })}
-          </span>
-          {folderLabel && (
-            <span
-              className="mt-0.5 block truncate text-[11px] text-muted-foreground"
-              title={folderLabel}
-            >
-              {folderLabel}
-            </span>
-          )}
-        </span>
+        {content}
       </Link>
       <div className="shrink-0 pt-1.5">
         <PinButton noteId={note.id} pinned={note.isPinned ?? false} />

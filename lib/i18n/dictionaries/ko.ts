@@ -253,6 +253,9 @@ export const ko: Messages = {
     textBoxPlaceholder: "글자를 쓰고 Enter",
   },
   folder: {
+    selectNotes: "노트 선택",
+    selectedCount: "{count}개 선택",
+    bulkMoveFailed: "옮기지 못한 노트가 있습니다. 목록을 확인하고 다시 시도하세요.",
     newFolder: "새 폴더",
     folderName: "폴더 이름",
     create: "만들기",

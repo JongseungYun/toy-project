@@ -256,6 +256,9 @@ export interface Messages {
     textBoxPlaceholder: string;
   };
   folder: {
+    selectNotes: string;
+    selectedCount: string;
+    bulkMoveFailed: string;
     newFolder: string;
     folderName: string;
     create: string;

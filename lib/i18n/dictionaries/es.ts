@@ -253,6 +253,9 @@ export const es: Messages = {
     textBoxPlaceholder: "Escribe y pulsa Intro",
   },
   folder: {
+    selectNotes: "Seleccionar notas",
+    selectedCount: "Selección: {count}",
+    bulkMoveFailed: "No se pudieron mover algunas notas. Revisa la lista e inténtalo de nuevo.",
     newFolder: "Carpeta nueva",
     folderName: "Nombre de la carpeta",
     create: "Crear",

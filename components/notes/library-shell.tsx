@@ -10,10 +10,10 @@ import { FolderListItem } from "@/components/notes/folder-list-item";
 import { FormatPicker } from "@/components/notes/format-picker";
 import { lastCreatedFormat } from "@/lib/notes/queries";
 import { LibraryViewport } from "@/components/notes/library-viewport";
-import { NoteListItem } from "@/components/notes/note-list-item";
+import { LibraryNoteList } from "@/components/notes/library-note-list";
 import { SortControls } from "@/components/notes/sort-controls";
 import { LibraryViewSwitcher } from "@/components/notes/library-view-switcher";
-import { noteHref, type LibraryView } from "@/lib/notes/library-view";
+import type { LibraryView } from "@/lib/notes/library-view";
 import {
   NoteSearchForm,
   NoteSearchResults,
@@ -48,7 +48,7 @@ export function LibraryShell({
   activeNoteId,
   search,
   view = "folder",
-  folderLabels = [],
+  folderLabels,
   narrow = "list",
   t,
   locale,
@@ -71,9 +71,6 @@ export function LibraryShell({
   children: React.ReactNode;
 }) {
   const here = crumbs[crumbs.length - 1].id;
-  const labels = new Map(
-    folderLabels.map((folder) => [folder.id, folder.label]),
-  );
   const createIn = view === "folder" ? here : null;
 
   // 목록이 비어 있으면 좁은 화면에도 자리가 남는다. 그럴 때만 두 칸을 쌓아
@@ -161,29 +158,9 @@ export function LibraryShell({
                   <FolderListItem key={folder.id} folder={folder} t={t} />
                 ))}
 
-                {notes.length > 0 && (
-                  <p className="px-1 pt-1.5 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
-                    {format(t.library.notes, { count: notes.length })}
-                  </p>
-                )}
-                {notes.map((note) => (
-                  <NoteListItem
-                    key={note.id}
-                    note={note}
-                    active={note.id === activeNoteId}
-                    backgroundUrls={backgroundUrls}
-                    t={t}
-                    locale={locale}
-                    href={noteHref(note.id, view, sort)}
-                    folderLabel={
-                      view === "folder"
-                        ? undefined
-                        : note.folderId && labels.has(note.folderId)
-                          ? `${t.library.root} / ${labels.get(note.folderId)}`
-                          : t.library.root
-                    }
-                  />
-                ))}
+                {notes.length > 0 && <LibraryNoteList key={`${view}/${here ?? ""}`}
+                  notes={notes} folders={folderLabels} activeNoteId={activeNoteId} view={view}
+                  sort={sort} locale={locale} backgroundUrls={backgroundUrls} />}
                 {view !== "folder" && notes.length === 0 && (
                   <p
                     role="status"

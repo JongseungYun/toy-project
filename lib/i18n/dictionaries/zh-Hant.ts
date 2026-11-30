@@ -253,6 +253,9 @@ export const zhHant: Messages = {
     textBoxPlaceholder: "輸入後按 Enter",
   },
   folder: {
+    selectNotes: "選取筆記",
+    selectedCount: "已選 {count} 項",
+    bulkMoveFailed: "部分筆記無法移動。請檢查清單後再試一次。",
     newFolder: "新增資料夾",
     folderName: "資料夾名稱",
     create: "建立",

@@ -253,6 +253,9 @@ export const en: Messages = {
     textBoxPlaceholder: "Type, then press Enter",
   },
   folder: {
+    selectNotes: "Select notes",
+    selectedCount: "{count} selected",
+    bulkMoveFailed: "Some notes could not be moved. Check the list and try again.",
     newFolder: "New folder",
     folderName: "Folder name",
     create: "Create",

@@ -253,6 +253,9 @@ export const ja: Messages = {
     textBoxPlaceholder: "入力してEnter",
   },
   folder: {
+    selectNotes: "ノートを選択",
+    selectedCount: "{count}件選択中",
+    bulkMoveFailed: "移動できなかったノートがあります。一覧を確認してもう一度お試しください。",
     newFolder: "新しいフォルダ",
     folderName: "フォルダ名",
     create: "作成",

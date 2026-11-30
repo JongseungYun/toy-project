@@ -253,6 +253,9 @@ export const fr: Messages = {
     textBoxPlaceholder: "Tapez, puis Entrée",
   },
   folder: {
+    selectNotes: "Sélectionner des notes",
+    selectedCount: "Sélection : {count}",
+    bulkMoveFailed: "Certaines notes n’ont pas pu être déplacées. Vérifiez la liste et réessayez.",
     newFolder: "Nouveau dossier",
     folderName: "Nom du dossier",
     create: "Créer",

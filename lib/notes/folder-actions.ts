@@ -29,15 +29,33 @@ export async function createFolder(name: string, parentId: string | null) {
 
 /** 노트를 다른 폴더로 옮긴다. folderId가 null이면 보관함 뿌리로 옮긴다. */
 export async function moveNote(noteId: string, folderId: string | null) {
-  const { supabase } = await ownerId();
+  const result = await moveNotes([noteId], folderId);
+  if (!result.ok) throw new Error("노트를 옮기지 못했습니다.");
+}
 
-  const { error } = await supabase
-    .from("notes")
-    .update({ folder_id: folderId })
-    .eq("id", noteId);
+export async function moveNotes(noteIds: string[], folderId: string | null) {
+  const { supabase, userId } = await ownerId();
+  const ids = [...new Set(noteIds)];
+  if (!ids.length) return { ok: false, remaining: ids };
+  if (await placeIsGone(supabase, folderId)) {
+    revalidatePath("/", "layout");
+    return { ok: false, remaining: ids };
+  }
 
-  if (error) throw new Error("노트를 옮기지 못했습니다.");
+  // Data API의 URL에는 ID 필터가 들어간다. 큰 선택도 같은 동작으로 옮긴다.
+  const batchSize = 100;
+  for (let offset = 0; offset < ids.length; offset += batchSize) {
+    const batch = ids.slice(offset, offset + batchSize);
+    const { data, error } = await supabase.from("notes").update({ folder_id: folderId })
+      .eq("owner_id", userId).is("deleted_at", null).in("id", batch).select("id");
+    if (error || data.length !== batch.length) {
+      const moved = new Set(data?.map(row => row.id));
+      revalidatePath("/", "layout");
+      return { ok: false, remaining: ids.slice(offset).filter(id => !moved.has(id)) };
+    }
+  }
   revalidatePath("/", "layout");
+  return { ok: true, remaining: [] };
 }
 
 /** 노트를 휴지통으로 보낸다. 되돌리기 전까지 사라지지 않는다. */

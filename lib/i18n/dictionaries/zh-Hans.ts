@@ -253,6 +253,9 @@ export const zhHans: Messages = {
     textBoxPlaceholder: "输入后按 Enter",
   },
   folder: {
+    selectNotes: "选择笔记",
+    selectedCount: "已选 {count} 项",
+    bulkMoveFailed: "部分笔记未能移动。请检查列表后重试。",
     newFolder: "新建文件夹",
     folderName: "文件夹名称",
     create: "创建",

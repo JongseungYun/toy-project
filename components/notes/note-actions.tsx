@@ -9,7 +9,7 @@ import { BackgroundPicker } from "@/components/notes/background-picker";
 import { ShareButton } from "@/components/notes/share-button";
 import { PinButton } from "@/components/notes/pin-button";
 import { useMessages } from "@/components/i18n-provider";
-import { cn } from "@/lib/utils";
+import { MoveFolderDialog } from "@/components/notes/move-folder-dialog";
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
@@ -22,14 +22,6 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 
 /**
  * 노트 머리말의 배경·공유·폴더·휴지통 도구. 프로토타입의 머리말에 있는 휴지통
@@ -55,10 +47,6 @@ export function NoteActions({
   const [moving, setMoving] = useState(false);
   const [pending, startTransition] = useTransition();
 
-  const places = [
-    { id: null as string | null, label: t.library.root },
-    ...folders.map((folder) => ({ id: folder.id, label: folder.label })),
-  ];
 
   function move(to: string | null) {
     startTransition(async () => {
@@ -120,47 +108,8 @@ export function NoteActions({
         </AlertDialogContent>
       </AlertDialog>
 
-      <Dialog open={moving} onOpenChange={setMoving}>
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>{t.folder.moveTitle}</DialogTitle>
-            <DialogDescription>{t.folder.moveBody}</DialogDescription>
-          </DialogHeader>
-          <div className="flex max-h-72 flex-col gap-1 overflow-y-auto">
-            {places.map((place) => {
-              const current = place.id === folderId;
-              return (
-                <button
-                  key={place.id ?? "root"}
-                  type="button"
-                  disabled={pending || current}
-                  onClick={() => move(place.id)}
-                  className={cn(
-                    "rounded-lg px-3 py-2 text-left text-sm transition-colors hover:bg-accent",
-                    current && "bg-muted text-muted-foreground",
-                  )}
-                >
-                  {place.label}
-                  {current && (
-                    <span className="ml-2 text-xs">
-                      {t.folder.currentPlace}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setMoving(false)}
-              disabled={pending}
-            >
-              {t.folder.cancel}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <MoveFolderDialog open={moving} onOpenChange={setMoving} folders={folders}
+        currentFolder={folderId} pending={pending} onMove={move} />
     </>
   );
 }

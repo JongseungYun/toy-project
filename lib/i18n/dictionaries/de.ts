@@ -253,6 +253,9 @@ export const de: Messages = {
     textBoxPlaceholder: "Tippen, dann Enter",
   },
   folder: {
+    selectNotes: "Notizen auswählen",
+    selectedCount: "{count} ausgewählt",
+    bulkMoveFailed: "Einige Notizen konnten nicht verschoben werden. Prüfe die Liste und versuche es erneut.",
     newFolder: "Neuer Ordner",
     folderName: "Ordnername",
     create: "Erstellen",

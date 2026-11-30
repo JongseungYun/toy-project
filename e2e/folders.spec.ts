@@ -37,6 +37,110 @@ async function writeNote(page: Page, text: string) {
   ).toBeVisible(SAVED);
 }
 
+test("R17: 모바일 목록에서 고른 두 노트만 하위 폴더로 옮기고 다시 열어 확인한다", async ({ page }) => {
+  await signUpAndEnter(page);
+  await makeFolder(page, "자료");
+  await openFolder(page, "자료");
+  await makeFolder(page, "완료");
+  for (const title of ["첫 기록", "둘째 기록", "남길 기록"]) {
+    await page.goto("/");
+    await createDocNote(page);
+    await writeNote(page, title);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "노트 선택", exact: true }).click();
+  const move = page.getByRole("button", { name: "폴더로 옮기기", exact: true });
+  await expect(move).toBeDisabled();
+  await page.getByRole("checkbox", { name: "첫 기록" }).check();
+  await page.getByRole("checkbox", { name: "둘째 기록" }).press("Space");
+  await expect(page.getByText("2개 선택")).toBeVisible();
+  await move.click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("button", { name: /내 노트/ })).toBeDisabled();
+  await dialog.getByRole("button", { name: "취소" }).click();
+  await expect(page.getByRole("checkbox", { name: "둘째 기록" })).toBeChecked();
+  await move.click();
+  await dialog.getByRole("button", { name: "자료 / 완료", exact: true }).click();
+  await expect(page.getByTestId("note-item")).toHaveCount(1);
+  await expect(page.getByTestId("note-item")).toContainText("남길 기록");
+  await openFolder(page, "자료");
+  await openFolder(page, "완료");
+  await page.reload();
+  await expect(page.getByTestId("note-item")).toHaveCount(2);
+  for (const title of ["첫 기록", "둘째 기록"]) {
+    await expect(page.getByTestId("note-item").filter({ hasText: title })).toBeVisible();
+  }
+});
+
+test("R17: 전체 노트에서 다른 폴더의 노트를 함께 고르고 고정 상태를 유지한다", async ({ page }) => {
+  await signUpAndEnter(page);
+  await makeFolder(page, "모음");
+  await openFolder(page, "모음");
+  const folderUrl = page.url();
+  await createDocNote(page);
+  await writeNote(page, "폴더 기록");
+  await page.goto("/");
+  await createDocNote(page);
+  await writeNote(page, "보관함 기록");
+  await page.getByTestId("note-row").filter({ hasText: "보관함 기록" }).getByRole("button", { name: "노트 고정", exact: true }).click();
+  await expect(page.getByTestId("note-row").filter({ hasText: "보관함 기록" }).getByRole("button", { name: "고정 해제" })).toBeVisible();
+  await page.goto("/");
+  await page.getByRole("button", { name: "전체 노트" }).click();
+  await expect(page.getByTestId("note-item")).toHaveCount(2);
+  await page.getByRole("button", { name: "노트 선택", exact: true }).click();
+  for (const title of ["폴더 기록", "보관함 기록"]) await page.getByRole("checkbox", { name: title }).check();
+  await page.getByRole("button", { name: "폴더로 옮기기", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "모음", exact: true }).click();
+  await expect(page.getByTestId("note-item")).toHaveCount(2);
+  await page.getByRole("button", { name: "고정한 노트" }).click();
+  await expect(page.getByTestId("note-item")).toHaveCount(1);
+  await expect(page.getByTestId("note-item")).toContainText("내 노트 / 모음");
+  await page.getByRole("button", { name: "노트 선택", exact: true }).click();
+  await page.getByRole("checkbox", { name: "보관함 기록" }).check();
+  await page.getByRole("button", { name: "폴더로 옮기기", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "내 노트", exact: true }).click();
+  await expect(page.getByTestId("note-item")).toHaveCount(1);
+  await expect(page.getByTestId("note-item")).not.toContainText("모음");
+  await page.goto(folderUrl);
+  await expect(page.getByTestId("note-item")).toHaveCount(1);
+  await expect(page.getByTestId("note-item")).toContainText("폴더 기록");
+});
+
+test("R17: 다른 탭에서 목적지를 지워도 선택을 유지해 다른 폴더로 다시 옮긴다", async ({ page, context }) => {
+  await signUpAndEnter(page);
+  await makeFolder(page, "남은 폴더");
+  await makeFolder(page, "이전 폴더");
+  await openFolder(page, "이전 폴더");
+  const destination = page.url();
+  await page.goto("/");
+  await createDocNote(page);
+  await writeNote(page, "다시 옮길 기록");
+  await page.goto("/");
+  await page.getByRole("button", { name: "노트 선택" }).click();
+  const checked = page.getByRole("checkbox", { name: "다시 옮길 기록" });
+  await checked.check();
+  const move = page.getByRole("button", { name: "폴더로 옮기기" });
+  await move.click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("button", { name: "이전 폴더" })).toBeVisible();
+  const other = await context.newPage();
+  await other.goto(destination);
+  await other.getByRole("button", { name: "이 폴더를 휴지통으로" }).click();
+  await confirmDialog(other, "휴지통으로 보내기");
+  await expect(other).toHaveURL(/localhost:3000\/$/);
+  await other.close();
+  await dialog.getByRole("button", { name: "이전 폴더" }).click();
+  await expect(page.getByText("옮기지 못한 노트가 있습니다.", { exact: false })).toBeVisible();
+  await expect(checked).toBeChecked();
+  await move.click();
+  await expect(dialog.getByRole("button", { name: "이전 폴더" })).toHaveCount(0);
+  await dialog.getByRole("button", { name: "남은 폴더" }).click();
+  await expect(dialog).toHaveCount(0);
+  await openFolder(page, "남은 폴더");
+  await expect(page.getByTestId("note-item")).toContainText("다시 옮길 기록");
+});
+
 test("R16: 최근 Markdown 형식을 빈 폴더에 한 번에 만들고 본문에 바로 입력한다", async ({ page }) => {
   await signUpAndEnter(page);
   const newNote = page.getByRole("complementary").getByRole("button", { name: "새 노트 만들기" });

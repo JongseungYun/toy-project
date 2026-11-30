@@ -253,6 +253,9 @@ export const it: Messages = {
     textBoxPlaceholder: "Scrivi, poi premi Invio",
   },
   folder: {
+    selectNotes: "Seleziona note",
+    selectedCount: "Selezionate: {count}",
+    bulkMoveFailed: "Impossibile spostare alcune note. Controlla l’elenco e riprova.",
     newFolder: "Nuova cartella",
     folderName: "Nome della cartella",
     create: "Crea",

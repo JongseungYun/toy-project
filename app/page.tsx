@@ -54,9 +54,7 @@ export default async function LibraryPage({
         ? listFolders(folderId, sort)
         : Promise.resolve({ ok: true as const, data: [] }),
       listNotes(sort, folderId, view),
-      view === "folder"
-        ? Promise.resolve({ ok: true as const, data: [] })
-        : listAllFolders(),
+      listAllFolders(),
     ]);
   if (
     !pathResult.ok ||
