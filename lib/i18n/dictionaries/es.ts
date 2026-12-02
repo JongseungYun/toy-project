@@ -363,6 +363,14 @@ export const es: Messages = {
     paragraph: "Texto normal",
     heading: "Título",
   },
+  storageGuide: {
+    title: "Almacenamiento y copias de tus notas",
+    capacity: "No se ha definido una cuota total por cuenta. Las imágenes de documentos y de fondo admiten hasta 5 MiB por archivo.",
+    backup: "Después de cambios importantes, espera a que se guarden y descarga tu biblioteca en ZIP. Al restaurarla se añaden copias en una carpeta nueva.",
+    export: "Desde Exportar, en la parte superior de la nota, puedes descargar documentos en HTML, Markdown en MD y dibujos en SVG. Usa Imprimir para guardar un PDF.",
+    availability: "No hay plazos definidos para la recuperación tras un fallo ni para descargar datos tras el cierre del servicio. Guarda una copia local de lo que necesites consultar.",
+    transfer: "El límite de transferencia predeterminado de Vercel es de 4,5 MB. Los ZIP grandes pueden fallar al descargarse o restaurarse.",
+  },
   backup: {
     title: "Copia completa y restauración",
     scope: "Guarda carpetas, notas, fijaciones, fondos, papelera e historial en un archivo.",

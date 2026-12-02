@@ -119,6 +119,15 @@ export default async function SettingsPage() {
         </CardContent>
       </Card>
 
+      <Card>
+        <CardHeader><CardTitle>{t.storageGuide.title}</CardTitle></CardHeader>
+        <CardContent className="flex flex-col gap-3 text-sm">
+          <p>{t.storageGuide.capacity}</p>
+          <p>{t.storageGuide.backup} <a href="#backup" className="text-primary underline">{t.backup.title}</a></p>
+          <p>{t.storageGuide.export}</p>
+          <p className="text-muted-foreground">{t.storageGuide.availability}</p>
+        </CardContent>
+      </Card>
       <BackupCard />
       <MarkdownImportCard />
 

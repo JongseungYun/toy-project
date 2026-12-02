@@ -363,6 +363,14 @@ export const zhHant: Messages = {
     paragraph: "內文",
     heading: "標題",
   },
+  storageGuide: {
+    title: "儲存空間與資料備份",
+    capacity: "每個帳號的總儲存配額尚未訂定。文件插圖與背景圖片每個檔案最大為 5 MiB。",
+    backup: "完成重要修改後，請確認儲存成功，再將筆記庫下載為 ZIP 檔。還原時會在新資料夾中加入副本。",
+    export: "透過筆記頂端的匯出按鈕，可將一般文件存成 HTML、Markdown 存成 MD、繪圖存成 SVG。需要 PDF 時請選擇列印。",
+    availability: "故障復原時間及服務結束後的下載期限尚未訂定。請在裝置上保留日後需要查閱的資料。",
+    transfer: "Vercel 預設的傳輸上限為 4.5 MB。較大的 ZIP 檔可能無法下載或還原。",
+  },
   backup: {
     title: "完整備份與還原",
     scope: "將資料夾、筆記、置頂、背景圖片、垃圾桶和修改歷史儲存到一個檔案。",

@@ -39,6 +39,7 @@ import {
 
 export function BackupCard() {
   const t = useMessages().backup;
+  const guide = useMessages().storageGuide;
   const locale = useLocale();
   const fieldId = useId();
   const input = useRef<HTMLInputElement>(null);
@@ -159,7 +160,7 @@ export function BackupCard() {
     </Alert>
   );
   return (
-    <Card data-testid="backup-card">
+    <Card id="backup" data-testid="backup-card">
       <CardHeader>
         <CardTitle>{t.title}</CardTitle>
         <CardDescription>{t.scope}</CardDescription>
@@ -200,7 +201,7 @@ export function BackupCard() {
                 if (selected) void inspect(selected);
               }}
             />
-            <FieldDescription>{t.fileLimit}</FieldDescription>
+            <FieldDescription>{t.fileLimit}<br />{guide.transfer}</FieldDescription>
           </Field>
         </FieldGroup>
         {step === "checking" && <p role="status">{t.checking}</p>}

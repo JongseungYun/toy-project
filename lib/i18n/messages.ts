@@ -360,6 +360,7 @@ export interface Messages {
     };
   };
   outline: { title: string; empty: string; style: string; paragraph: string; heading: string };
+  storageGuide: { title: string; capacity: string; backup: string; export: string; availability: string; transfer: string };
   backup: {
     title: string;
     scope: string;

@@ -363,6 +363,14 @@ export const it: Messages = {
     paragraph: "Testo normale",
     heading: "Titolo",
   },
+  storageGuide: {
+    title: "Spazio di archiviazione e copie delle note",
+    capacity: "Non è stata definita una quota totale per account. Le immagini nei documenti e quelle di sfondo possono occupare fino a 5 MiB per file.",
+    backup: "Dopo modifiche importanti, attendi il salvataggio e scarica la raccolta in formato ZIP. Il ripristino aggiunge copie in una nuova cartella.",
+    export: "Usa Esporta nella parte superiore della nota per scaricare documenti in HTML, Markdown in MD e disegni in SVG. Usa Stampa per salvare un PDF.",
+    availability: "Non sono definiti tempi di ripristino dopo un guasto o termini per scaricare i dati dopo la chiusura del servizio. Conserva una copia locale dei dati importanti.",
+    transfer: "Il limite di trasferimento predefinito di Vercel è di 4,5 MB. I file ZIP grandi potrebbero non essere scaricati o ripristinati.",
+  },
   backup: {
     title: "Backup completo e ripristino",
     scope: "Conserva cartelle, note, fissaggi, sfondi, cestino e cronologia in un file.",

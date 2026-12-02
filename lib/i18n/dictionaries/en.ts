@@ -363,6 +363,14 @@ export const en: Messages = {
     paragraph: "Body text",
     heading: "Heading",
   },
+  storageGuide: {
+    title: "Storage and keeping your notes",
+    capacity: "There is no specified storage allowance per account. Document images and note backgrounds accept files up to 5 MiB each.",
+    backup: "After important edits, wait for saving to finish and download a ZIP of your library. Restoring it adds copies in a new folder.",
+    export: "Use Export at the top of a note to download HTML for documents, MD for Markdown, or SVG for drawings. Choose Print to save a readable PDF.",
+    availability: "Recovery times and a download window after service closure have not been set. Keep a local copy of anything you need to access later.",
+    transfer: "Vercel’s default transfer limit is 4.5 MB. Large ZIP files may fail to download or restore.",
+  },
   backup: {
     title: "Full backup and restore",
     scope: "Keep folders, notes, pins, background images, trash and version history in one file.",

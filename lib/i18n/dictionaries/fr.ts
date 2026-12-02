@@ -363,6 +363,14 @@ export const fr: Messages = {
     paragraph: "Corps de texte",
     heading: "Titre",
   },
+  storageGuide: {
+    title: "Stockage et sauvegarde des notes",
+    capacity: "Aucun quota total par compte n’est défini. Les images des documents et les images de fond sont limitées à 5 Mio par fichier.",
+    backup: "Après une modification importante, attendez la fin de l’enregistrement puis téléchargez votre bibliothèque au format ZIP. La restauration ajoute des copies dans un nouveau dossier.",
+    export: "En haut de la note, exportez un document en HTML, une note Markdown en MD ou un dessin en SVG. Pour obtenir un PDF, choisissez Imprimer.",
+    availability: "Aucun délai de reprise après incident ni de téléchargement après la fermeture du service n’est fixé. Gardez une copie locale des documents dont vous aurez besoin.",
+    transfer: "La limite de transfert par défaut de Vercel est de 4,5 Mo. Le téléchargement ou la restauration des gros fichiers ZIP peut échouer.",
+  },
   backup: {
     title: "Sauvegarde complète et restauration",
     scope: "Conservez dossiers, notes, épingles, images de fond, corbeille et historique dans un fichier.",
