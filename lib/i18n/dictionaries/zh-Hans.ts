@@ -356,6 +356,13 @@ export const zhHans: Messages = {
       loginRequired: "请重新登录后再导入。",
     },
   },
+  outline: {
+    title: "目录",
+    empty: "在正文中添加标题后，即可在这里查看。",
+    style: "段落样式",
+    paragraph: "正文",
+    heading: "标题",
+  },
   backup: {
     title: "完整备份与还原",
     scope: "将文件夹、笔记、置顶、背景图片、回收站和修改历史保存到一个文件。",

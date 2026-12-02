@@ -63,6 +63,7 @@ export type FormatState = {
   /** 켜져 있는 명령. queryCommandState가 참을 준 것만 담는다. */
   on: Record<string, boolean>;
   font: string;
+  block: string;
   size: string;
   color: SelectionColor;
   highlight: SelectionColor;
@@ -221,5 +222,8 @@ export function readFormatState(editor: HTMLElement): FormatState {
   // 값이면 기본 크기로 보여 준다.
   const size = px && SIZE_OPTIONS.includes(px as never) ? px : DEFAULT_SIZE;
 
-  return { on, font, size, ...selectionColors(editor) };
+  const element = node instanceof Element ? node : node?.parentElement;
+  const heading = element?.closest("h1,h2,h3,h4,h5,h6");
+  const block = heading && editor.contains(heading) ? heading.tagName.toLowerCase() : "p";
+  return { on, font, size, block, ...selectionColors(editor) };
 }

@@ -359,6 +359,7 @@ export interface Messages {
       loginRequired: string;
     };
   };
+  outline: { title: string; empty: string; style: string; paragraph: string; heading: string };
   backup: {
     title: string;
     scope: string;

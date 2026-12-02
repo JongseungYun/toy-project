@@ -67,7 +67,7 @@ const ALIGNMENTS = [
   { command: "justifyRight", key: "alignRight", Icon: TextAlignRightIcon },
 ] as const;
 
-const IDLE: FormatState = { on: {}, font: DEFAULT_FONT, size: DEFAULT_SIZE, color: { kind: "color", value: "#000000" }, highlight: { kind: "none" } };
+const IDLE: FormatState = { on: {}, block: "p", font: DEFAULT_FONT, size: DEFAULT_SIZE, color: { kind: "color", value: "#000000" }, highlight: { kind: "none" } };
 
 function sameRange(a: Range | null, b: Range | null): boolean {
   return Boolean(a && b && a.startContainer === b.startContainer && a.startOffset === b.startOffset
@@ -192,6 +192,10 @@ export function FormatBar({
   const [inTask, setInTask] = useState(false);
   const id = useId();
   const extraClass = expanded ? "contents" : "hidden @lg/note:contents";
+  const blocks = [
+    { value: "p", label: t.outline.paragraph },
+    ...[1, 2, 3, 4, 5, 6].map(level => ({ value: `h${level}`, label: `${t.outline.heading} ${level}` })),
+  ];
 
   // 고른 자리. 드롭다운을 열면 편집 영역에서 포커스가 떠나므로, 명령을
   // 실행하기 직전에 이 자리를 되돌려 놓는다.
@@ -272,6 +276,16 @@ export function FormatBar({
       aria-label={t.formatBar.toolbar}
     >
       <div id={`${id}-font`} className={extraClass}>
+        <Select items={blocks} value={state.block} onValueChange={value => {
+          if (value) run(() => applyCommand("formatBlock", value));
+        }}>
+          <SelectTrigger size="sm" aria-label={t.outline.style}><SelectValue /></SelectTrigger>
+          <SelectContent side="top" alignItemWithTrigger={false}>
+            <SelectGroup>{blocks.map(block => (
+              <SelectItem key={block.value} value={block.value}>{block.label}</SelectItem>
+            ))}</SelectGroup>
+          </SelectContent>
+        </Select>
         <Select
           items={FONT_OPTIONS.map(({ value, label }) => ({ value, label }))}
           value={state.font}

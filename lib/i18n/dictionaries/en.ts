@@ -356,6 +356,13 @@ export const en: Messages = {
       loginRequired: "Sign in again before importing.",
     },
   },
+  outline: {
+    title: "Outline",
+    empty: "Add headings to the note to see them here.",
+    style: "Paragraph style",
+    paragraph: "Body text",
+    heading: "Heading",
+  },
   backup: {
     title: "Full backup and restore",
     scope: "Keep folders, notes, pins, background images, trash and version history in one file.",

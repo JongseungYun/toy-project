@@ -356,6 +356,13 @@ export const es: Messages = {
       loginRequired: "Vuelve a iniciar sesión antes de importar.",
     },
   },
+  outline: {
+    title: "Índice",
+    empty: "Añade títulos al contenido para verlos aquí.",
+    style: "Estilo de párrafo",
+    paragraph: "Texto normal",
+    heading: "Título",
+  },
   backup: {
     title: "Copia completa y restauración",
     scope: "Guarda carpetas, notas, fijaciones, fondos, papelera e historial en un archivo.",

@@ -356,6 +356,13 @@ export const zhHant: Messages = {
       loginRequired: "請重新登入後再匯入。",
     },
   },
+  outline: {
+    title: "目錄",
+    empty: "在內文加入標題後，即可在這裡查看。",
+    style: "段落樣式",
+    paragraph: "內文",
+    heading: "標題",
+  },
   backup: {
     title: "完整備份與還原",
     scope: "將資料夾、筆記、置頂、背景圖片、垃圾桶和修改歷史儲存到一個檔案。",

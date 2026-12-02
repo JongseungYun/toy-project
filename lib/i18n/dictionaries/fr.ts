@@ -356,6 +356,13 @@ export const fr: Messages = {
       loginRequired: "Reconnectez-vous avant d’importer.",
     },
   },
+  outline: {
+    title: "Sommaire",
+    empty: "Ajoutez des titres au contenu pour les voir ici.",
+    style: "Style de paragraphe",
+    paragraph: "Corps de texte",
+    heading: "Titre",
+  },
   backup: {
     title: "Sauvegarde complète et restauration",
     scope: "Conservez dossiers, notes, épingles, images de fond, corbeille et historique dans un fichier.",

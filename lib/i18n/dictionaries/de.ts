@@ -356,6 +356,13 @@ export const de: Messages = {
       loginRequired: "Melde dich vor dem Import erneut an.",
     },
   },
+  outline: {
+    title: "Gliederung",
+    empty: "Füge der Notiz Überschriften hinzu, um sie hier zu sehen.",
+    style: "Absatzformat",
+    paragraph: "Fließtext",
+    heading: "Überschrift",
+  },
   backup: {
     title: "Vollständige Sicherung und Wiederherstellung",
     scope: "Ordner, Notizen, Anheftungen, Hintergrundbilder, Papierkorb und Verlauf in einer Datei sichern.",

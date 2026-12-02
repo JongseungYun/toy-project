@@ -58,7 +58,8 @@ export function normalizeDocHtml(html: string, clearFormatting = false): string 
     }
 
     const block = BLOCKS.has(node.tagName) || /^(H[1-6]|PRE|BLOCKQUOTE|SECTION|ARTICLE|TR)$/.test(node.tagName);
-    const tag = BLOCKS.has(node.tagName) ? node.tagName.toLowerCase() : block ? "div" : "span";
+    const keepTag = BLOCKS.has(node.tagName) || (!clearFormatting && /^H[1-6]$/.test(node.tagName));
+    const tag = keepTag ? node.tagName.toLowerCase() : block ? "div" : "span";
     const href = node.tagName === "A" ? webAddress(node.getAttribute("href") ?? "") : null;
     const target = href ? document.createElement("a") : block || (!clearFormatting && INLINE.has(node.tagName))
       ? document.createElement(block ? tag : node.tagName.toLowerCase())

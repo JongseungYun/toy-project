@@ -14,6 +14,7 @@ import { NoteFrame } from "@/components/notes/note-frame";
 import { MarkdownLinkButton } from "@/components/notes/markdown-link-button";
 import { ExportButton } from "@/components/notes/export-button";
 import { PrintNoteButton } from "@/components/notes/print-note-button";
+import { NoteOutline } from "@/components/notes/note-outline";
 import { useMessages } from "@/components/i18n-provider";
 import { useNoteAutosave } from "@/components/notes/use-note-autosave";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
@@ -71,6 +72,7 @@ export function MarkdownEditor({
   const viewerRef = useRef(initial.viewer);
   const enterKeyDown = useRef(false);
   const textarea = useRef<HTMLTextAreaElement>(null);
+  const previewPanel = useRef<HTMLDivElement>(null);
   const linkButton = useRef<HTMLButtonElement>(null);
   const bindSource = useCallback((input: HTMLTextAreaElement | null) => {
     if (!input) return;
@@ -153,6 +155,7 @@ export function MarkdownEditor({
           <EyeIcon className="size-4" />
           <span className="hidden @lg/note:inline">{t.markdown.viewer}</span>
         </button>
+        <NoteOutline source={textarea} viewer={previewPanel} />
         <PrintNoteButton format={note.format} title={autosave.title} read={readDraft} />
         <ExportButton format={note.format} title={autosave.title} read={readDraft} />
         {actions}
@@ -214,6 +217,8 @@ export function MarkdownEditor({
             <ResizablePanel id="markdown-preview" defaultSize="50%" minSize="20%">
               <div
                 data-testid="md-viewer"
+                ref={previewPanel}
+                tabIndex={-1}
                 style={surface}
                 className="prose-md h-full min-h-0 min-w-0 overflow-y-auto bg-card p-5 text-sm"
               >

@@ -356,6 +356,13 @@ export const it: Messages = {
       loginRequired: "Accedi di nuovo prima di importare.",
     },
   },
+  outline: {
+    title: "Indice",
+    empty: "Aggiungi dei titoli al testo per vederli qui.",
+    style: "Stile del paragrafo",
+    paragraph: "Testo normale",
+    heading: "Titolo",
+  },
   backup: {
     title: "Backup completo e ripristino",
     scope: "Conserva cartelle, note, fissaggi, sfondi, cestino e cronologia in un file.",

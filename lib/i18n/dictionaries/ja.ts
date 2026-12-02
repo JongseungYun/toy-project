@@ -356,6 +356,13 @@ export const ja: Messages = {
       loginRequired: "再度ログインしてから取り込んでください。",
     },
   },
+  outline: {
+    title: "目次",
+    empty: "本文に見出しを追加すると、ここに表示されます。",
+    style: "段落スタイル",
+    paragraph: "本文",
+    heading: "見出し",
+  },
   backup: {
     title: "全体バックアップ・復元",
     scope: "フォルダー、ノート、固定、背景画像、ゴミ箱、変更履歴を1つのファイルに保存します。",

@@ -356,6 +356,13 @@ export const ko: Messages = {
       loginRequired: "다시 로그인한 뒤 가져오기를 시도해 주세요.",
     },
   },
+  outline: {
+    title: "목차",
+    empty: "본문에 제목을 추가하면 여기에 표시됩니다.",
+    style: "문단 스타일",
+    paragraph: "본문",
+    heading: "제목",
+  },
   backup: {
     title: "전체 백업·복원",
     scope: "폴더, 노트, 고정, 배경 이미지, 휴지통과 수정 이력을 파일 하나로 보관합니다.",
