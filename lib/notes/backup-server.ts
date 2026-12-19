@@ -12,6 +12,7 @@ import {
   summarizeBackup,
 } from "./backup-file";
 import { validateBackupManifest } from "./backup-manifest";
+import { restoreDecodedBackup } from "./backup-restore";
 import type { BackupProblem, BackupRestored, NoteBackup } from "./backup-types";
 
 async function session() {
@@ -95,48 +96,7 @@ export async function restoreNoteBackup(
   const folderName = params.get("name")?.trim();
   if (!isBackupId(restoreId) || !folderName || folderName.length > 200)
     throw new BackupError("invalid");
-  const { manifest, images } = await readFile(request);
-  const imagePaths = new Map(
-    manifest.images.map((image) => [
-      image.path,
-      `${user.id}/backup-${restoreId}/${image.sha256}.${image.mime === "image/png" ? "png" : "jpg"}`,
-    ]),
-  );
-  for (const note of manifest.notes) {
-    if (note.background.kind === "image")
-      note.background = {
-        kind: "image",
-        path: imagePaths.get(note.background.path)!,
-      };
-  }
-  const input = {
-    payload: manifest,
-    restore_id: restoreId,
-    folder_name: folderName,
-  };
-  // 응답을 받지 못해 재시도하면 이미지를 다시 쓰지 않고 완료된 결과를 돌려준다.
-  const previous = await db.rpc("restore_note_backup", {
-    ...input,
-    check_only: true,
-  });
-  if (previous.error) throw new BackupError("restoreFailed");
-  if (previous.data) return previous.data as BackupRestored;
-  for (const image of manifest.images) {
-    const { error } = await db.storage
-      .from(BACKGROUND_BUCKET)
-      .upload(imagePaths.get(image.path)!, images[image.path], {
-        contentType: image.mime,
-        upsert: true,
-      });
-    if (error) throw new BackupError("restoreFailed");
-  }
-  // 폴더·노트·이력은 하나의 DB 트랜잭션으로 추가한다. 원본 ID는 쓰지 않는다.
-  const { data, error } = await db.rpc("restore_note_backup", {
-    ...input,
-    check_only: false,
-  });
-  if (error || !data) throw new BackupError("restoreFailed");
-  return data as BackupRestored;
+  return restoreDecodedBackup(db, user.id, await readFile(request), restoreId, folderName);
 }
 
 export function backupFailure(error: unknown, fallback: BackupProblem) {
@@ -144,7 +104,7 @@ export function backupFailure(error: unknown, fallback: BackupProblem) {
   const status =
     code === "loginRequired"
       ? 401
-      : code === "tooLarge"
+      : code === "tooLarge" || code === "transferLimit"
         ? 413
         : ["invalid", "unsupported"].includes(code)
           ? 400

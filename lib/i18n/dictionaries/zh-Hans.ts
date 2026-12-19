@@ -369,7 +369,7 @@ export const zhHans: Messages = {
     backup: "完成重要修改后，请确认保存成功，再将笔记库下载为 ZIP 文件。恢复时会在新文件夹中添加副本。",
     export: "通过笔记顶部的导出按钮，可将普通文档保存为 HTML、Markdown 保存为 MD、绘图保存为 SVG。需要 PDF 时请选择打印。",
     availability: "故障恢复时间和服务关闭后的下载期限尚未确定。请在设备上保留日后需要查阅的资料。",
-    transfer: "Vercel 默认的传输限制为 4.5 MB。较大的 ZIP 文件可能无法下载或恢复。",
+    transfer: "较大的 ZIP 文件将在本设备上检查。请保持窗口打开，直到恢复完成。",
   },
   backup: {
     title: "完整备份与还原",
@@ -401,6 +401,7 @@ export const zhHans: Messages = {
       invalid: "文件损坏或缺少必要项目。请检查新的备份文件。",
       unsupported: "不支持此备份格式或版本。请选择Amu Note专用ZIP。",
       tooLarge: "备份超过支持大小：压缩64MiB、解压128MiB。",
+      transferLimit: "数据超过了单次传输的大小限制。",
       inspectFailed: "无法检查文件。请检查连接后重试。",
       exportFailed: "无法创建完整备份。请检查连接和背景图片后重试。",
       restoreFailed: "无法完成还原。重试同一请求会沿用已完成的结果，不会重复创建副本。",

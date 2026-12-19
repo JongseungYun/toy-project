@@ -199,6 +199,14 @@ test("R08: 다른 계정에 세 형식·중첩 폴더·이미지·휴지통·이
         note.format === "markdown" && !note.deleted_at,
     );
     await targetPage.goto(`/notes/${markdown.id}`);
+    // 데스크톱에서는 초기 세로 배치가 가로 배치로 바뀌면서 입력창이 교체된다.
+    await expect(targetPage.getByTestId("md-split")).toHaveCSS(
+      "flex-direction",
+      "row",
+    );
+    await expect(targetPage.getByTestId("note-body")).toHaveValue(
+      markdown.content.source,
+    );
     await targetPage.getByTestId("note-body").fill("# 복원 뒤 수정한 원문");
     await expect(targetPage.getByTestId("save-state")).not.toHaveAttribute(
       "data-saved-count",
@@ -252,11 +260,15 @@ test("R08: 빈 백업 확인·취소와 잘못된 파일을 구분하고 좁은 
   expect(decodeBackup(bytes).manifest.notes).toHaveLength(0);
   await page.setViewportSize({ width: 320, height: 700 });
   await expect(page.getByLabel("백업 파일", { exact: true })).toBeEnabled();
-  await page.getByLabel("백업 파일", { exact: true }).setInputFiles({
-    name: "empty.zip",
-    mimeType: "application/zip",
-    buffer: bytes,
-  });
+  const [inspection] = await Promise.all([
+    page.waitForResponse(res => new URL(res.url()).pathname === "/api/backup" && res.request().method() === "POST"),
+    page.getByLabel("백업 파일", { exact: true }).setInputFiles({
+      name: "empty.zip",
+      mimeType: "application/zip",
+      buffer: bytes,
+    }),
+  ]);
+  expect(inspection.ok()).toBe(true);
   await expect(page.getByRole("dialog")).toBeVisible();
   const box = (await page.getByRole("dialog").boundingBox())!;
   expect(box.x).toBeGreaterThanOrEqual(0);
@@ -284,4 +296,19 @@ test("R08: 비로그인 백업·확인·복원 요청을 거절한다", async ({
     const response = await request.post(path, { data: "invalid" });
     expect(response.status()).toBe(401);
   }
+});
+
+test("백업 검사 중 프록시의 일반 텍스트 413 응답은 전송 크기 제한으로 표시한다", async ({ page }) => {
+  await signUpAndEnter(page);
+  await page.goto("/settings");
+  const zip = await page.request.get("/api/backup");
+  expect(zip.ok()).toBe(true);
+  await page.route("**/api/backup", route => route.fulfill({
+    status: 413, contentType: "text/plain", body: "FUNCTION_PAYLOAD_TOO_LARGE",
+  }));
+  await page.getByLabel("백업 파일", { exact: true }).setInputFiles({
+    name: "sample.zip", mimeType: "application/zip", buffer: await zip.body(),
+  });
+  await expect(page.getByTestId("backup-card").getByRole("alert")).toContainText("전송할 수 있는 데이터 크기");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 });

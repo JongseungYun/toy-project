@@ -2,6 +2,9 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
+import type { DecodedBackup } from "@/lib/notes/backup-restore";
 import { DownloadSimpleIcon } from "@phosphor-icons/react";
 import { useLocale, useMessages } from "@/components/i18n-provider";
 import { Button } from "@/components/ui/button";
@@ -32,6 +35,8 @@ import { Spinner } from "@/components/ui/spinner";
 import { format } from "@/lib/i18n/messages";
 import {
   MAX_BACKUP_BYTES,
+  DIRECT_RESTORE_BYTES,
+  BackupError,
   type BackupProblem,
   type BackupRestored,
   type BackupSummary,
@@ -43,6 +48,8 @@ export function BackupCard() {
   const locale = useLocale();
   const fieldId = useId();
   const input = useRef<HTMLInputElement>(null);
+  const decoded = useRef<DecodedBackup | null>(null);
+  const router = useRouter();
   const [ready, setReady] = useState(false);
   const [step, setStep] = useState<
     "idle" | "exporting" | "checking" | "restoring"
@@ -59,6 +66,7 @@ export function BackupCard() {
   }, []);
 
   async function responseProblem(response: Response, fallback: BackupProblem) {
+    if (response.status === 413) fallback = "transferLimit";
     try {
       const body = await response.json();
       return Object.hasOwn(t.errors, body.code)
@@ -100,12 +108,20 @@ export function BackupCard() {
     setProblem(null);
     setSummary(null);
     setResult(null);
+    decoded.current = null;
     if (selected.size > MAX_BACKUP_BYTES) {
       setProblem("tooLarge");
       return;
     }
     setStep("checking");
     try {
+      if (selected.size >= DIRECT_RESTORE_BYTES) {
+        const { decodeBackup, summarizeBackup } = await import("@/lib/notes/backup-file");
+        decoded.current = decodeBackup(new Uint8Array(await selected.arrayBuffer()));
+        setSummary(summarizeBackup(decoded.current.manifest));
+        setOpen(true);
+        return;
+      }
       const response = await fetch("/api/backup", {
         method: "POST",
         headers: { "Content-Type": "application/zip" },
@@ -117,8 +133,8 @@ export function BackupCard() {
       }
       setSummary(await response.json());
       setOpen(true);
-    } catch {
-      setProblem("inspectFailed");
+    } catch (error) {
+      setProblem(error instanceof BackupError ? error.code : "inspectFailed");
     } finally {
       setStep("idle");
     }
@@ -129,26 +145,36 @@ export function BackupCard() {
     setStep("restoring");
     setProblem(null);
     try {
-      const params = new URLSearchParams({
-        requestId: restoreRequest.id,
-        name: restoreRequest.name,
-      });
-      const response = await fetch(`/api/backup/restore?${params}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/zip" },
-        body: file,
-      });
-      if (!response.ok) {
-        setProblem(await responseProblem(response, "restoreFailed"));
-        return;
+      if (decoded.current) {
+        const { restoreDecodedBackup } = await import("@/lib/notes/backup-restore");
+        const db = createClient();
+        const { data: { user } } = await db.auth.getUser();
+        if (!user) throw new BackupError("loginRequired");
+        setResult(await restoreDecodedBackup(db, user.id, decoded.current, restoreRequest.id, restoreRequest.name));
+        decoded.current = null;
+        router.refresh();
+      } else {
+        const params = new URLSearchParams({
+          requestId: restoreRequest.id,
+          name: restoreRequest.name,
+        });
+        const response = await fetch(`/api/backup/restore?${params}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/zip" },
+          body: file,
+        });
+        if (!response.ok) {
+          setProblem(await responseProblem(response, "restoreFailed"));
+          return;
+        }
+        setResult(await response.json());
       }
-      setResult(await response.json());
       setOpen(false);
       setFile(null);
       setSummary(null);
       if (input.current) input.current.value = "";
-    } catch {
-      setProblem("restoreFailed");
+    } catch (error) {
+      setProblem(error instanceof BackupError ? error.code : "restoreFailed");
     } finally {
       setStep("idle");
     }
@@ -190,6 +216,7 @@ export function BackupCard() {
               disabled={busy}
               onChange={(event) => {
                 const selected = event.currentTarget.files?.[0] ?? null;
+                decoded.current = null;
                 setFile(selected);
                 setSummary(null);
                 setProblem(null);

@@ -391,6 +391,7 @@ export interface Messages {
       invalid: string;
       unsupported: string;
       tooLarge: string;
+      transferLimit: string;
       inspectFailed: string;
       exportFailed: string;
       restoreFailed: string;

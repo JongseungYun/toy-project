@@ -369,7 +369,7 @@ export const es: Messages = {
     backup: "Después de cambios importantes, espera a que se guarden y descarga tu biblioteca en ZIP. Al restaurarla se añaden copias en una carpeta nueva.",
     export: "Desde Exportar, en la parte superior de la nota, puedes descargar documentos en HTML, Markdown en MD y dibujos en SVG. Usa Imprimir para guardar un PDF.",
     availability: "No hay plazos definidos para la recuperación tras un fallo ni para descargar datos tras el cierre del servicio. Guarda una copia local de lo que necesites consultar.",
-    transfer: "El límite de transferencia predeterminado de Vercel es de 4,5 MB. Los ZIP grandes pueden fallar al descargarse o restaurarse.",
+    transfer: "Los ZIP grandes se comprueban en este dispositivo. Mantén la ventana abierta hasta que termine la restauración.",
   },
   backup: {
     title: "Copia completa y restauración",
@@ -401,6 +401,7 @@ export const es: Messages = {
       invalid: "El archivo está dañado o faltan elementos. Comprueba una copia nueva.",
       unsupported: "Formato o versión no compatible. Elige un ZIP de Amu Note.",
       tooLarge: "La copia supera 64 MiB comprimidos o 128 MiB extraídos.",
+      transferLimit: "Los datos superan el tamaño máximo de transferencia.",
       inspectFailed: "No se pudo comprobar el archivo. Comprueba la conexión y reintenta.",
       exportFailed: "No se pudo crear una copia completa. Comprueba la conexión y las imágenes de fondo y reintenta.",
       restoreFailed: "No se pudo completar la restauración. Reintentar la misma solicitud no duplicará las copias ya creadas.",

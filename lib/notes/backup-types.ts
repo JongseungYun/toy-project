@@ -2,6 +2,8 @@ import type { NoteBackground } from "@/lib/notes/background";
 import type { NoteContent, NoteFormat } from "@/lib/notes/types";
 
 export const MAX_BACKUP_BYTES = 64 * 1024 * 1024;
+// 운영 함수의 기본 요청 한도에 닿기 전에 브라우저 복원 경로로 전환한다.
+export const DIRECT_RESTORE_BYTES = 4 * 1024 * 1024;
 
 interface BackupTimes {
   created_at: string;
@@ -67,7 +69,14 @@ export type BackupProblem =
   | "invalid"
   | "unsupported"
   | "tooLarge"
+  | "transferLimit"
   | "inspectFailed"
   | "exportFailed"
   | "restoreFailed"
   | "loginRequired";
+
+export class BackupError extends Error {
+  constructor(public code: BackupProblem) {
+    super(code);
+  }
+}

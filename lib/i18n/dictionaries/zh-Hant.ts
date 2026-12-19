@@ -369,7 +369,7 @@ export const zhHant: Messages = {
     backup: "完成重要修改後，請確認儲存成功，再將筆記庫下載為 ZIP 檔。還原時會在新資料夾中加入副本。",
     export: "透過筆記頂端的匯出按鈕，可將一般文件存成 HTML、Markdown 存成 MD、繪圖存成 SVG。需要 PDF 時請選擇列印。",
     availability: "故障復原時間及服務結束後的下載期限尚未訂定。請在裝置上保留日後需要查閱的資料。",
-    transfer: "Vercel 預設的傳輸上限為 4.5 MB。較大的 ZIP 檔可能無法下載或還原。",
+    transfer: "較大的 ZIP 檔會在此裝置上檢查。請保持視窗開啟，直到還原完成。",
   },
   backup: {
     title: "完整備份與還原",
@@ -401,6 +401,7 @@ export const zhHant: Messages = {
       invalid: "檔案損壞或缺少必要項目。請檢查新的備份檔案。",
       unsupported: "不支援此備份格式或版本。請選擇Amu Note專用ZIP。",
       tooLarge: "備份超過支援大小：壓縮64MiB、解壓128MiB。",
+      transferLimit: "資料超過了單次傳輸的大小上限。",
       inspectFailed: "無法檢查檔案。請檢查連線後重試。",
       exportFailed: "無法建立完整備份。請檢查連線和背景圖片後重試。",
       restoreFailed: "無法完成還原。重試同一請求會沿用已完成的結果，不會重複建立副本。",

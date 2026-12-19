@@ -10,5 +10,5 @@ test("설정에서 보관 한도와 개별 반출 방법을 읽고 전체 백업
   await page.getByRole("link", { name: "전체 백업·복원" }).click();
   await expect(page).toHaveURL(/#backup$/);
   await expect(page.getByRole("button", { name: "전체 백업 다운로드" })).toBeInViewport();
-  await expect(page.getByText(/Vercel.*4.5 MB/)).toBeVisible();
+  await expect(page.getByText(/큰 ZIP은 이 기기에서 먼저 확인/)).toBeVisible();
 });

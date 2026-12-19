@@ -369,7 +369,7 @@ export const de: Messages = {
     backup: "Warte nach wichtigen Änderungen, bis sie gespeichert sind, und lade deine Sammlung als ZIP-Datei herunter. Beim Wiederherstellen entstehen Kopien in einem neuen Ordner.",
     export: "Über den Export oben in der Notiz erhältst du Dokumente als HTML, Markdown als MD und Zeichnungen als SVG. Über Drucken kannst du ein PDF speichern.",
     availability: "Für die Wiederherstellung nach Störungen und den Download nach einer Diensteinstellung gibt es keine festgelegten Fristen. Bewahre wichtige Daten auch lokal auf.",
-    transfer: "Das standardmäßige Übertragungslimit bei Vercel beträgt 4,5 MB. Große ZIP-Dateien lassen sich unter Umständen nicht herunterladen oder wiederherstellen.",
+    transfer: "Große ZIP-Dateien werden auf diesem Gerät geprüft. Lass das Fenster bis zum Ende der Wiederherstellung geöffnet.",
   },
   backup: {
     title: "Vollständige Sicherung und Wiederherstellung",
@@ -401,6 +401,7 @@ export const de: Messages = {
       invalid: "Die Datei ist beschädigt oder unvollständig. Prüfen Sie eine neue Sicherungsdatei.",
       unsupported: "Format oder Version nicht unterstützt. Wählen Sie eine Amu-Note-ZIP-Datei.",
       tooLarge: "Die Sicherung überschreitet 64 MiB komprimiert oder 128 MiB entpackt.",
+      transferLimit: "Die Daten überschreiten das Übertragungslimit.",
       inspectFailed: "Datei konnte nicht geprüft werden. Verbindung prüfen und erneut versuchen.",
       exportFailed: "Vollständige Sicherung fehlgeschlagen. Verbindung und Hintergrundbilder prüfen und erneut versuchen.",
       restoreFailed: "Wiederherstellung fehlgeschlagen. Derselbe Auftrag kann ohne doppelte Kopien erneut versucht werden.",

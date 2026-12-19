@@ -369,7 +369,7 @@ export const it: Messages = {
     backup: "Dopo modifiche importanti, attendi il salvataggio e scarica la raccolta in formato ZIP. Il ripristino aggiunge copie in una nuova cartella.",
     export: "Usa Esporta nella parte superiore della nota per scaricare documenti in HTML, Markdown in MD e disegni in SVG. Usa Stampa per salvare un PDF.",
     availability: "Non sono definiti tempi di ripristino dopo un guasto o termini per scaricare i dati dopo la chiusura del servizio. Conserva una copia locale dei dati importanti.",
-    transfer: "Il limite di trasferimento predefinito di Vercel è di 4,5 MB. I file ZIP grandi potrebbero non essere scaricati o ripristinati.",
+    transfer: "I file ZIP grandi vengono verificati su questo dispositivo. Tieni aperta la finestra fino al termine del ripristino.",
   },
   backup: {
     title: "Backup completo e ripristino",
@@ -401,6 +401,7 @@ export const it: Messages = {
       invalid: "Il file è danneggiato o incompleto. Controlla un nuovo backup.",
       unsupported: "Formato o versione non supportati. Scegli uno ZIP Amu Note.",
       tooLarge: "Il backup supera 64 MiB compressi o 128 MiB estratti.",
+      transferLimit: "I dati superano il limite di dimensione per il trasferimento.",
       inspectFailed: "Impossibile verificare il file. Controlla la connessione e riprova.",
       exportFailed: "Impossibile creare un backup completo. Controlla la connessione e le immagini di sfondo e riprova.",
       restoreFailed: "Ripristino non completato. Riprovare la stessa richiesta non creerà copie duplicate.",

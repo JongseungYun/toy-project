@@ -369,7 +369,7 @@ export const en: Messages = {
     backup: "After important edits, wait for saving to finish and download a ZIP of your library. Restoring it adds copies in a new folder.",
     export: "Use Export at the top of a note to download HTML for documents, MD for Markdown, or SVG for drawings. Choose Print to save a readable PDF.",
     availability: "Recovery times and a download window after service closure have not been set. Keep a local copy of anything you need to access later.",
-    transfer: "Vercel’s default transfer limit is 4.5 MB. Large ZIP files may fail to download or restore.",
+    transfer: "Large ZIP files are checked on this device. Keep this window open until restoration finishes.",
   },
   backup: {
     title: "Full backup and restore",
@@ -401,6 +401,7 @@ export const en: Messages = {
       invalid: "The file is damaged or required items are missing. Check a new backup file.",
       unsupported: "Unsupported backup format or version. Choose an Amu Note ZIP.",
       tooLarge: "This backup exceeds the supported size: 64 MiB compressed / 128 MiB expanded.",
+      transferLimit: "The data exceeds the transfer size limit.",
       inspectFailed: "Could not check the file. Check your connection and try again.",
       exportFailed: "Could not create a complete backup. Check your connection and background images, then try again.",
       restoreFailed: "Restore could not be completed. Retrying the same request will reuse any completed result without duplicate copies.",

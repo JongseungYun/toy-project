@@ -1,22 +1,23 @@
-import { createHash } from "node:crypto";
+import { sha256 } from "@noble/hashes/sha2.js";
+import { bytesToHex } from "@noble/hashes/utils.js";
 import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from "fflate";
 import {
   MAX_BACKUP_BYTES,
-  type BackupProblem,
+  BackupError,
   type BackupSummary,
   type NoteBackup,
 } from "./backup-types";
 import { validateBackupManifest } from "./backup-manifest";
 import { MAX_BYTES } from "./background";
 
-export { MAX_BACKUP_BYTES } from "./backup-types";
+export { BackupError, MAX_BACKUP_BYTES } from "./backup-types";
 export const MAX_EXPANDED_BYTES = 128 * 1024 * 1024;
 export const isBackupId = (value: unknown): value is string =>
   typeof value === "string" &&
   /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(value);
 const imagePath = /^images\/[0-9a-f-]{36}\.(png|jpg)$/;
 export const backupHash = (bytes: Uint8Array) =>
-  createHash("sha256").update(bytes).digest("hex");
+  bytesToHex(sha256(bytes));
 export function backupImageMime(
   bytes: Uint8Array,
 ): "image/png" | "image/jpeg" | null {
@@ -36,11 +37,6 @@ export function backupImageMime(
   return null;
 }
 
-export class BackupError extends Error {
-  constructor(public code: BackupProblem) {
-    super(code);
-  }
-}
 function requireValid(condition: unknown): asserts condition {
   if (!condition) throw new BackupError("invalid");
 }
