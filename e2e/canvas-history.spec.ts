@@ -93,6 +93,125 @@ test("R13: 좁은 화면에서 펜 자국을 손가락으로 잡아 원래 모�
   }
 });
 
+test("R13: 모서리 조절·색·굵기를 각각 되돌리고 복구한 서식을 다시 연다", async ({ page }) => {
+  await openCanvas(page);
+  await draw(page, "사각형", 80);
+  const paper = page.getByTestId("note-body");
+  const rect = paper.locator('[data-kind="rect"] > rect');
+  const before = await rect.getAttribute("width");
+  await page.getByRole("button", { name: "선택 및 이동" }).click();
+  await paper.click({ position: { x: 130, y: 110 } });
+  const handles = paper.locator("[data-resize-handle]");
+  await expect(handles).toHaveCount(4);
+  const handle = handles.nth(1);
+  const box = (await handle.boundingBox())!;
+  const drag = async () => {
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 70, box.y + 50, { steps: 6 });
+  };
+  await drag();
+  await expect(rect).not.toHaveAttribute("width", before!);
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+  await expect(rect).toHaveAttribute("width", before!);
+  await paper.click({ position: { x: 130, y: 110 } });
+  await drag();
+  await page.mouse.up();
+  const after = (await rect.getAttribute("width"))!;
+  expect(Number(after)).toBeGreaterThan(Number(before));
+  const blue = page.getByRole("button", { name: "선 색 파랑" });
+  const width = page.getByLabel("선 굵기");
+  await blue.click();
+  await blue.click();
+  await width.selectOption("8");
+  await expect(rect).toHaveAttribute("stroke-width", "8");
+  await paper.press("ControlOrMeta+z");
+  await expect(rect).toHaveAttribute("stroke-width", "2");
+  await expect(rect).toHaveAttribute("stroke", "#1d4ed8");
+  await paper.press("ControlOrMeta+z");
+  await expect(rect).toHaveAttribute("stroke", "#2b2b2b");
+  await paper.press("ControlOrMeta+z");
+  await expect(rect).toHaveAttribute("width", before!);
+  for (let i = 0; i < 3; i++) await paper.press("ControlOrMeta+Shift+z");
+  await expect(width).toHaveValue("2");
+  await paper.click({ position: { x: 130, y: 110 } });
+  await expect(width).toHaveValue("8");
+  await expect(blue).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("save-state")).toHaveAttribute("data-state", "saved", SAVED);
+  await page.reload();
+  await expect(rect).toHaveAttribute("width", after);
+  await expect(rect).toHaveAttribute("stroke", "#1d4ed8");
+  await expect(rect).toHaveAttribute("stroke-width", "8");
+});
+
+test("R13: 글상자를 제자리에서 수정하고 취소·되돌리기·재저장을 지원한다", async ({ page }) => {
+  await openCanvas(page);
+  const paper = page.getByTestId("note-body");
+  await page.getByRole("button", { name: "글상자", exact: true }).click();
+  await paper.click({ position: { x: 100, y: 140 } });
+  const input = page.getByLabel("글상자 내용");
+  await input.fill("처음 글");
+  await input.press("Enter");
+  const text = paper.locator('[data-kind="text"] > text');
+  const start = await text.getAttribute("x");
+  await page.getByRole("button", { name: "선택 및 이동" }).click();
+  const hit = paper.locator('[data-kind="text"] g text');
+  await hit.dblclick();
+  await expect(input).toHaveValue("처음 글");
+  await input.fill("취소할 내용");
+  await input.press("Escape");
+  await expect(text).toHaveText("처음 글");
+  await page.getByRole("button", { name: "글자 색 빨강" }).click();
+  await page.getByRole("button", { name: "글자 수정" }).click();
+  await input.fill("고친 글");
+  await input.press("Enter");
+  await expect(text).toHaveText("고친 글");
+  await paper.press("ControlOrMeta+z");
+  await expect(text).toHaveText("처음 글");
+  await expect(text).toHaveAttribute("fill", "#b3123f");
+  await paper.press("ControlOrMeta+Shift+z");
+  await expect(page.getByTestId("save-state")).toHaveAttribute("data-state", "saved", SAVED);
+  await page.reload();
+  await expect(text).toHaveText("고친 글");
+  await expect(text).toHaveAttribute("x", start!);
+  await expect(text).toHaveAttribute("fill", "#b3123f");
+});
+
+test("R13: 좁은 화면에서 화살표 끝점을 터치와 방향키로 조절한다", async ({ page, context }) => {
+  await openCanvas(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await draw(page, "화살표", 55);
+  const paper = page.getByTestId("note-body");
+  await page.getByRole("button", { name: "선택 및 이동" }).click();
+  await paper.click({ position: { x: 105, y: 110 } });
+  const handles = paper.locator("[data-resize-handle]");
+  await expect(handles).toHaveCount(2);
+  const end = handles.last();
+  const box = (await end.boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  const line = paper.locator('[data-kind="arrow"] > path').first();
+  const before = (await line.getAttribute("d"))!;
+  const client = await context.newCDPSession(page);
+  try {
+    await client.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+    await client.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x + 45, y }] });
+    await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  } finally {
+    await client.detach();
+  }
+  const after = (await line.getAttribute("d"))!;
+  expect(after).not.toBe(before);
+  expect(after.split(" L ")[0]).toBe(before.split(" L ")[0]);
+  await end.press("Shift+ArrowUp");
+  await expect(line).not.toHaveAttribute("d", after);
+  await paper.press("ControlOrMeta+z");
+  await expect(line).toHaveAttribute("d", after);
+  await paper.press("ControlOrMeta+z");
+  await expect(line).toHaveAttribute("d", before);
+});
+
 test("R12: 지우기로 삭제한 요소를 되돌리고 다시 실행한다", async ({ page }) => {
   await openCanvas(page);
   const elements = page.getByTestId("canvas-element");

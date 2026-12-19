@@ -18,6 +18,7 @@ import {
   type CanvasTool,
 } from "@/lib/notes/canvas";
 import { useMessages } from "@/components/i18n-provider";
+import { Button } from "@/components/ui/button";
 
 const TOOLS: { tool: CanvasTool; Icon: typeof PencilSimpleIcon }[] = [
   { tool: "select", Icon: CursorIcon },
@@ -43,6 +44,7 @@ export function DrawBar({
   onWidthChange,
   color,
   onColorChange,
+  onEditText,
 }: {
   children?: ReactNode;
   tool: CanvasTool;
@@ -51,8 +53,10 @@ export function DrawBar({
   onWidthChange: (width: number) => void;
   color: string;
   onColorChange: (color: string) => void;
+  onEditText?: () => void;
 }) {
   const t = useMessages();
+  const colorLabel = onEditText || tool === "text" ? t.formatBar.color : t.draw.strokeColor;
 
   return (
     <div
@@ -85,24 +89,31 @@ export function DrawBar({
 
       <span className="mx-1 h-5 w-px bg-border" />
 
-      <select
-        aria-label={t.draw.strokeWidth}
-        value={width}
-        onChange={(event) => onWidthChange(Number(event.target.value))}
-        className="h-8 rounded-md border border-border bg-card px-2 text-xs text-foreground"
-      >
-        {STROKE_WIDTHS.map((option, index) => (
-          <option key={option.value} value={option.value}>
-            {t.draw[WIDTH_KEYS[index]]}
-          </option>
-        ))}
-      </select>
+      {onEditText ? (
+        <Button type="button" variant="outline" size="sm" onClick={onEditText}>
+          <PencilSimpleIcon data-icon="inline-start" />
+          {t.draw.editText}
+        </Button>
+      ) : (
+        <select
+          aria-label={t.draw.strokeWidth}
+          value={width}
+          onChange={(event) => onWidthChange(Number(event.target.value))}
+          className="h-8 rounded-md border border-border bg-card px-2 text-xs text-foreground"
+        >
+          {STROKE_WIDTHS.map((option, index) => (
+            <option key={option.value} value={option.value}>
+              {t.draw[WIDTH_KEYS[index]]}
+            </option>
+          ))}
+        </select>
+      )}
 
       {STROKE_COLORS.map((option, index) => (
         <button
           key={option.value}
           type="button"
-          aria-label={`${t.formatBar.color} ${t.draw[COLOR_KEYS[index]]}`}
+          aria-label={`${colorLabel} ${t.draw[COLOR_KEYS[index]]}`}
           aria-pressed={color === option.value}
           onClick={() => onColorChange(option.value)}
           className={cn(

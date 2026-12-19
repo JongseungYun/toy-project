@@ -69,6 +69,31 @@ export interface TextElement {
 
 export type CanvasElement = PenElement | ShapeElement | TextElement;
 
+export interface ShapeHandle {
+  x: "x1" | "x2";
+  y: "y1" | "y2";
+}
+
+export function shapeHandles(shape: ShapeElement): ShapeHandle[] {
+  const ends: ShapeHandle[] = [{ x: "x1", y: "y1" }, { x: "x2", y: "y2" }];
+  if (shape.kind === "line" || shape.kind === "arrow") return ends;
+  return [...ends, { x: "x1", y: "y2" }, { x: "x2", y: "y1" }];
+}
+
+/** 처음 잡은 좌표만 옮긴다. 반대 방향으로 그린 도형도 맞은편 점은 고정된다. */
+export function resizeCanvasShape(shape: ShapeElement, handle: ShapeHandle, dx: number, dy: number): ShapeElement {
+  const x = Math.max(0, shape[handle.x] + Math.round(dx));
+  const y = Math.max(0, shape[handle.y] + Math.round(dy));
+  if (x === shape[handle.x] && y === shape[handle.y]) return shape;
+  const next = { ...shape, [handle.x]: x, [handle.y]: y };
+  const flatX = next.x1 === next.x2;
+  const flatY = next.y1 === next.y2;
+  // 수평·수직 선은 허용하되 면적이나 길이가 사라지는 변경은 무시한다.
+  const closed = shape.kind === "rect" || shape.kind === "ellipse";
+  if (closed ? flatX || flatY : flatX && flatY) return shape;
+  return next;
+}
+
 export function translateCanvasElement(element: CanvasElement, dx: number, dy: number): CanvasElement {
   if (element.kind === "pen") {
     return { ...element, points: element.points.map((value, i) => value + (i % 2 === 0 ? dx : dy)) };

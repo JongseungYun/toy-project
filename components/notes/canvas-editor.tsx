@@ -9,11 +9,16 @@ import {
   STROKE_COLORS,
   parseCanvasElements,
   previewFromCanvas,
+  resizeCanvasShape,
+  shapeHandles,
   translateCanvasElement,
   type CanvasElement,
   type CanvasSize,
   type CanvasTool,
+  type ShapeElement,
+  type ShapeHandle,
   type ShapeKind,
+  type TextElement,
 } from "@/lib/notes/canvas";
 import {
   createCanvasHistory,
@@ -44,6 +49,16 @@ type Selection = Point & CanvasSize & { id: string };
 function selectionOf(group: SVGGElement): Selection {
   const { x, y, width, height } = group.getBBox();
   return { id: group.dataset.elementId!, x, y, width, height };
+}
+
+function shapeBox(shape: ShapeElement): Selection {
+  return {
+    id: shape.id,
+    x: Math.min(shape.x1, shape.x2),
+    y: Math.min(shape.y1, shape.y2),
+    width: Math.abs(shape.x2 - shape.x1),
+    height: Math.abs(shape.y2 - shape.y1),
+  };
 }
 
 function moveOffset(selection: Selection, dx: number, dy: number): Point {
@@ -114,12 +129,26 @@ export function CanvasEditor({
   const [tool, setTool] = useState<CanvasTool>("pen");
   const [width, setWidth] = useState(2);
   const [color, setColor] = useState<string>(STROKE_COLORS[0].value);
-  const [typing, setTyping] = useState<{ x: number; y: number } | null>(null);
+  const [typing, setTyping] = useState<(Point & { existing?: TextElement }) | null>(null);
   const erasing = useRef<{ pointerId: number; last: Point; recorded: boolean } | null>(null);
   const [erasePaper, setErasePaper] = useState<CanvasSize | null>(null);
   const [selection, setSelection] = useState<Selection | null>(null);
-  const moving = useRef<{ pointerId: number; start: Point; selection: Selection } | null>(null);
+  // 글자를 확정하면 SVG가 새 문구를 그린 뒤 선택 테두리를 다시 잰다.
+  const measureText = useCallback((group: SVGGElement | null) => {
+    if (group) setSelection(selectionOf(group));
+  }, []);
+  const moving = useRef<{
+    pointerId: number;
+    start: Point;
+    selection: Selection;
+    resize?: { shape: ShapeElement; handle: ShapeHandle };
+  } | null>(null);
   const [offset, setOffset] = useState<Point | null>(null);
+  const [resized, setResized] = useState<ShapeElement | null>(null);
+  const selected = selection && elements.find(element => element.id === selection.id);
+  const shape = resized ?? (selected && "x1" in selected ? selected : null);
+  const box = shape ? shapeBox(shape) : selection;
+  const translation = offset ? `translate(${offset.x} ${offset.y})` : undefined;
 
   const svgRef = useRef<SVGSVGElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -167,6 +196,7 @@ export function CanvasEditor({
       moving.current = null;
       setSelection(null);
       setOffset(null);
+      setResized(null);
       setErasePaper(null);
       setDraft(null);
       setTyping(null);
@@ -197,6 +227,18 @@ export function CanvasEditor({
     event.currentTarget.focus({ preventScroll: true });
     if (tool === "select") {
       if (moving.current) return;
+      const handle = (event.target as Element).closest<SVGGElement>("[data-resize-handle]");
+      if (handle && shape && selection) {
+        moving.current = {
+          pointerId: event.pointerId,
+          start: originalPoint(event),
+          selection,
+          resize: { shape, handle: shapeHandles(shape)[Number(handle.dataset.resizeHandle)] },
+        };
+        setResized(shape);
+        event.currentTarget.setPointerCapture(event.pointerId);
+        return;
+      }
       const group = (event.target as Element).closest<SVGGElement>("[data-element-id]");
       const selected = group && selectionOf(group);
       setSelection(selected);
@@ -246,13 +288,32 @@ export function CanvasEditor({
     });
   }
 
+  function dragSelection(event: React.PointerEvent<SVGSVGElement>) {
+    const gesture = moving.current;
+    if (gesture?.pointerId !== event.pointerId) return;
+    if (event.type === "pointercancel") {
+      stopMoving();
+      return;
+    }
+    const point = originalPoint(event);
+    const dx = point.x - gesture.start.x;
+    const dy = point.y - gesture.start.y;
+    const finished = event.type === "pointerup";
+    if (gesture.resize) {
+      const next = resizeCanvasShape(gesture.resize.shape, gesture.resize.handle, dx, dy);
+      if (finished) updateElement(next);
+      else setResized(next);
+    } else {
+      const delta = moveOffset(gesture.selection, dx, dy);
+      if (finished) moveSelection(gesture.selection, delta);
+      else setOffset(delta);
+    }
+    if (finished) stopMoving();
+  }
+
   function keepDrawing(event: React.PointerEvent<SVGSVGElement>) {
     if (tool === "select") {
-      const gesture = moving.current;
-      if (gesture?.pointerId === event.pointerId) {
-        const point = originalPoint(event);
-        setOffset(moveOffset(gesture.selection, point.x - gesture.start.x, point.y - gesture.start.y));
-      }
+      dragSelection(event);
       return;
     }
     if (tool === "eraser") {
@@ -283,13 +344,7 @@ export function CanvasEditor({
 
   function finishDrawing(event: React.PointerEvent<SVGSVGElement>) {
     if (tool === "select") {
-      const gesture = moving.current;
-      if (gesture?.pointerId !== event.pointerId) return;
-      if (event.type === "pointerup") {
-        const point = originalPoint(event);
-        moveSelection(gesture.selection, moveOffset(gesture.selection, point.x - gesture.start.x, point.y - gesture.start.y));
-      }
-      stopMoving();
+      dragSelection(event);
       return;
     }
     if (tool === "eraser") {
@@ -326,10 +381,22 @@ export function CanvasEditor({
     autosave.scheduleSave();
   }
 
-  function addText(text: string) {
+  function editText() {
+    if (selected?.kind !== "text" || moving.current) return;
+    setTyping({ x: selected.x, y: selected.y, existing: selected });
+  }
+
+  function finishText(value: string) {
     const place = typing;
     setTyping(null);
-    if (!place || !text.trim()) return;
+    const text = value.trim();
+    if (!place || !text) return;
+    if (place.existing) {
+      if (text !== place.existing.text) {
+        updateElement({ ...place.existing, text });
+      }
+      return;
+    }
 
     commit([
       ...historyRef.current.present,
@@ -338,7 +405,7 @@ export function CanvasEditor({
         kind: "text",
         x: place.x,
         y: place.y,
-        text: text.trim(),
+        text,
         color,
         size: TEXT_SIZE,
       },
@@ -365,19 +432,41 @@ export function CanvasEditor({
   function stopMoving() {
     moving.current = null;
     setOffset(null);
+    setResized(null);
+  }
+
+  function updateElement(next: CanvasElement) {
+    const current = historyRef.current.present;
+    const index = current.findIndex(element => element.id === next.id);
+    if (index < 0 || current[index] === next) return;
+    const updated = current.slice();
+    updated[index] = next;
+    commit(updated);
+    autosave.scheduleSave();
+  }
+
+  function changeColor(next: string) {
+    if (!selected) setColor(next);
+    else if (selected.color !== next && !moving.current) updateElement({ ...selected, color: next });
+  }
+
+  function changeWidth(next: number) {
+    if (!selected) setWidth(next);
+    else if (selected.kind !== "text" && selected.width !== next && !moving.current) {
+      updateElement({ ...selected, width: next });
+    }
   }
 
   function moveSelection(selected: Selection, delta: Point) {
     if (!delta.x && !delta.y) return;
-    const next = historyRef.current.present.map((element) => element.id === selected.id
-      ? translateCanvasElement(element, delta.x, delta.y) : element);
-    commit(next);
+    const element = historyRef.current.present.find(item => item.id === selected.id);
+    if (!element) return;
+    updateElement(translateCanvasElement(element, delta.x, delta.y));
     setSelection({ ...selected, x: selected.x + delta.x, y: selected.y + delta.y });
-    autosave.scheduleSave();
   }
 
   function selectionKey(event: React.KeyboardEvent<SVGSVGElement>) {
-    if (tool !== "select" || !selection) return;
+    if (tool !== "select" || !box) return;
     if (event.key === "Escape") {
       stopMoving();
       setSelection(null);
@@ -386,6 +475,16 @@ export function CanvasEditor({
       return;
     }
     if (moving.current || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (selected?.kind === "text" && (event.key === "Enter" || event.key === "F2")) {
+      event.preventDefault();
+      editText();
+      return;
+    }
+    if (shape && event.key === "Enter") {
+      event.preventDefault();
+      event.currentTarget.querySelector<SVGGElement>("[data-resize-handle]")?.focus();
+      return;
+    }
     const step = event.shiftKey ? 10 : 1;
     const arrows: Record<string, Point> = {
       ArrowLeft: { x: -step, y: 0 }, ArrowRight: { x: step, y: 0 },
@@ -394,7 +493,12 @@ export function CanvasEditor({
     const delta = arrows[event.key];
     if (delta) {
       event.preventDefault();
-      moveSelection(selection, moveOffset(selection, delta.x, delta.y));
+      const handle = (event.target as SVGElement).dataset.resizeHandle;
+      if (shape && handle !== undefined) {
+        updateElement(resizeCanvasShape(shape, shapeHandles(shape)[Number(handle)], delta.x, delta.y));
+      } else {
+        moveSelection(box, moveOffset(box, delta.x, delta.y));
+      }
     }
   }
 
@@ -421,7 +525,7 @@ export function CanvasEditor({
     stepHistory(redo);
   }
 
-  const busy = draft !== null || erasePaper !== null || offset !== null || typing !== null;
+  const busy = draft !== null || erasePaper !== null || offset !== null || resized !== null || typing !== null;
 
   return (
     <div className="contents" onKeyDown={historyKey}>
@@ -489,6 +593,7 @@ export function CanvasEditor({
                   onPointerMove={keepDrawing}
                   onPointerUp={finishDrawing}
                   onPointerCancel={finishDrawing}
+                  onDoubleClick={tool === "select" ? editText : undefined}
                   onKeyDown={selectionKey}
                   onLostPointerCapture={(event) => {
                     if (moving.current?.pointerId === event.pointerId) stopMoving();
@@ -504,14 +609,16 @@ export function CanvasEditor({
                 >
                   {elements.map((element, index) => (
                     <g key={element.id} data-testid="canvas-element" data-kind={element.kind}
+                      ref={selected === element && element.kind === "text" && !typing ? measureText : undefined}
                       data-element-id={element.id}
                       tabIndex={tool === "select" ? 0 : undefined}
                       aria-label={tool === "select" ? `${t.draw[element.kind]} ${index + 1}` : undefined}
                       onFocus={tool === "select" ? (event) => setSelection(selectionOf(event.currentTarget)) : undefined}
-                      transform={selection?.id === element.id && offset ? `translate(${offset.x} ${offset.y})` : undefined}
+                      transform={selection?.id === element.id ? translation : undefined}
+                      display={typing?.existing?.id === element.id ? "none" : undefined}
                       style={tool === "select" ? { cursor: offset ? "grabbing" : "grab" } : undefined}
                     >
-                      <CanvasShape element={element} />
+                      <CanvasShape element={resized?.id === element.id ? resized : element} />
                       {tool === "select" && (
                         <g pointerEvents={element.kind === "rect" || element.kind === "ellipse" || element.kind === "text" ? "all" : "stroke"}>
                           <CanvasShape element={element} hitArea />
@@ -528,12 +635,27 @@ export function CanvasEditor({
                       )}
                     </g>
                   ))}
-                  {selection && (
-                    <rect pointerEvents="none" fill="none" stroke="#2563eb" strokeDasharray="5 4"
-                      vectorEffect="non-scaling-stroke"
-                      x={selection.x + (offset?.x ?? 0) - 4} y={selection.y + (offset?.y ?? 0) - 4}
-                      width={selection.width + 8} height={selection.height + 8}
-                    />
+                  {box && !typing && (
+                    <g transform={translation} stroke="#2563eb" fill="none">
+                      <rect pointerEvents="none" strokeDasharray="5 4" vectorEffect="non-scaling-stroke"
+                        x={box.x - 4} y={box.y - 4} width={box.width + 8} height={box.height + 8}
+                      />
+                      {shape && shapeHandles(shape).map((handle, index) => {
+                        const x = shape[handle.x];
+                        const y = shape[handle.y];
+                        const diagonal = (x === box.x) === (y === box.y);
+                        return (
+                          <g key={index} data-resize-handle={index} tabIndex={0}
+                            aria-label={`${t.draw.resize} ${index + 1}`}
+                            transform={`translate(${x} ${y}) scale(${1 / scale})`}
+                            style={{ cursor: diagonal ? "nwse-resize" : "nesw-resize" }}
+                          >
+                            <circle r={12} fill="transparent" stroke="none" />
+                            <circle r={4.5} fill="white" strokeWidth={1.5} />
+                          </g>
+                        );
+                      })}
+                    </g>
                   )}
                   {draft && <CanvasShape element={draft.element} />}
                 </svg>
@@ -541,21 +663,32 @@ export function CanvasEditor({
                 {typing && (
                   <input
                     autoFocus
+                    defaultValue={typing.existing?.text}
                     aria-label={t.draw.textBoxLabel}
                     placeholder={t.draw.textBoxPlaceholder}
                     style={{
                       left: typing.x * scale,
-                      top: Math.max(0, typing.y - TEXT_SIZE) * scale,
+                      top: Math.max(0, typing.y - (typing.existing?.size ?? TEXT_SIZE)) * scale,
                       transform: `scale(${scale})`,
                       transformOrigin: "top left",
-                      color,
+                      color: typing.existing?.color ?? color,
+                      fontSize: typing.existing?.size ?? TEXT_SIZE,
                     }}
-                    className="absolute min-w-40 rounded-sm border border-ring bg-card px-1 py-0.5 text-[17px] outline-none"
+                    className="absolute min-w-40 rounded-sm border border-ring bg-card px-1 py-0.5 outline-none"
                     onKeyDown={(event) => {
-                      if (event.key === "Enter") addText(event.currentTarget.value);
-                      if (event.key === "Escape") setTyping(null);
+                      if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+                      if (event.key === "Enter") {
+                        event.preventDefault();
+                        event.currentTarget.blur();
+                        svgRef.current?.focus({ preventScroll: true });
+                      }
+                      if (event.key === "Escape") {
+                        event.preventDefault();
+                        setTyping(null);
+                        requestAnimationFrame(() => svgRef.current?.focus({ preventScroll: true }));
+                      }
                     }}
-                    onBlur={(event) => addText(event.currentTarget.value)}
+                    onBlur={(event) => finishText(event.currentTarget.value)}
                   />
                 )}
               </div>
@@ -566,10 +699,11 @@ export function CanvasEditor({
         <DrawBar
           tool={tool}
           onToolChange={(next) => { stopMoving(); setSelection(null); setTool(next); }}
-          width={width}
-          onWidthChange={setWidth}
-          color={color}
-          onColorChange={setColor}
+          width={selected && "width" in selected ? selected.width : width}
+          onWidthChange={changeWidth}
+          color={selected?.color ?? color}
+          onColorChange={changeColor}
+          onEditText={selected?.kind === "text" ? editText : undefined}
         >
           <CopySketchButton elements={elements} title={autosave.title} disabled={busy} />
         </DrawBar>

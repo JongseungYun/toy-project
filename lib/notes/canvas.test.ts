@@ -6,6 +6,8 @@ import {
   parseCanvasElements,
   penPoints,
   previewFromCanvas,
+  resizeCanvasShape,
+  shapeHandles,
   translateCanvasElement,
   type CanvasElement,
 } from "@/lib/notes/canvas";
@@ -36,6 +38,26 @@ describe("그림 요소 이동", () => {
   it.each(["rect", "ellipse", "line", "arrow"] as const)("%s의 두 끝점과 방향을 보존한다", (kind) => {
     const shape = { id: "c", kind, x1: 80, y1: 90, x2: 60, y2: 50, color: "red", width: 4 };
     expect(translateCanvasElement(shape, 10, -10)).toEqual({ ...shape, x1: 90, y1: 80, x2: 70, y2: 40 });
+  });
+});
+
+describe("그림판 크기 조절", () => {
+  const original = { id: "shape", x1: 80, y1: 90, x2: 60, y2: 50, color: "red", width: 4 };
+  it.each(["rect", "ellipse"] as const)("%s을 거꾸로 그려도 잡은 모서리만 조절한다", kind => {
+    const shape = { ...original, kind };
+    const handles = shapeHandles(shape);
+    expect(handles).toHaveLength(4);
+    const corner = handles.find(handle => handle.x === "x2" && handle.y === "y1")!;
+    expect(resizeCanvasShape(shape, corner, -100, 12)).toEqual({ ...shape, x2: 0, y1: 102 });
+    expect(resizeCanvasShape(shape, corner, 20, 0)).toBe(shape);
+  });
+  it.each(["line", "arrow"] as const)("%s의 끝을 수평으로 놓을 수 있고 길이는 0이 되지 않는다", kind => {
+    const shape = { ...original, kind };
+    const handles = shapeHandles(shape);
+    expect(handles).toHaveLength(2);
+    expect(resizeCanvasShape(shape, handles[1], -10, 40)).toEqual({ ...shape, x2: 50, y2: 90 });
+    expect(resizeCanvasShape(shape, handles[0], -20, -40)).toBe(shape);
+    expect(resizeCanvasShape(shape, handles[1], 0, 0)).toBe(shape);
   });
 });
 

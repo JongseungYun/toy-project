@@ -252,6 +252,9 @@ export interface Messages {
     undo: string;
     redo: string;
     surface: string;
+    strokeColor: string;
+    editText: string;
+    resize: string;
     textBoxLabel: string;
     textBoxPlaceholder: string;
   };
