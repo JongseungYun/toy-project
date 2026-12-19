@@ -62,6 +62,13 @@ export const fr: Messages = {
       failed: "La demande a échoué. Réessayez dans un instant.",
     },
   },
+  find: {
+    label: "Rechercher dans la note",
+    previous: "Résultat précédent",
+    next: "Résultat suivant",
+    empty: "Aucun résultat",
+    close: "Fermer la recherche",
+  },
   search: {
     pickBody: "Choisissez une note dans les résultats pour l’ouvrir ici.",
     label: "Rechercher des notes",

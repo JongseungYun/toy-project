@@ -62,6 +62,13 @@ export const ja: Messages = {
       failed: "リクエストを完了できませんでした。しばらくしてから再試行してください。",
     },
   },
+  find: {
+    label: "ノート内を検索",
+    previous: "前の結果",
+    next: "次の結果",
+    empty: "該当なし",
+    close: "検索を閉じる",
+  },
   search: {
     pickBody: "検索結果からノートを選ぶと、ここに開きます。",
     label: "ノートを検索",

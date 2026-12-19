@@ -62,6 +62,13 @@ export const zhHans: Messages = {
       failed: "无法完成请求。请稍后重试。",
     },
   },
+  find: {
+    label: "在笔记中查找",
+    previous: "上一个结果",
+    next: "下一个结果",
+    empty: "无结果",
+    close: "关闭查找",
+  },
   search: {
     pickBody: "从搜索结果中选择笔记，即可在此打开。",
     label: "搜索笔记",

@@ -11,6 +11,7 @@ it("문단 공백과 한글 정규화를 맞추고 공백뿐인 검색은 비운
   expect(normalizeSearchText("  회의\n\n 준비\t완료  ")).toBe("회의 준비 완료");
   expect(normalizeSearchText("한글".normalize("NFD"))).toBe("한글");
   expect(matchRanges("아무 글", " \n ")).toEqual([]);
+  expect(matchRanges("앞 회의\u00a0  준비 뒤", "회의 준비")).toEqual([{ start: 2, end: 9 }]);
 });
 
 it("본문 앞부분 대신 일치한 뒷부분을 발췌하고 긴 검색어도 자르지 않는다", () => {

@@ -25,7 +25,7 @@ export function matchRanges(
 ): { start: number; end: number }[] {
   const phrase = normalizeSearchText(query);
   if (!phrase) return [];
-  const literal = phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const literal = phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replaceAll(" ", "\\s+");
   return [...text.matchAll(new RegExp(literal, "giu"))].map((match) => ({
     start: match.index,
     end: match.index + match[0].length,

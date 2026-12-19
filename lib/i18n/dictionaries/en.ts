@@ -62,6 +62,13 @@ export const en: Messages = {
       failed: "Could not complete your request. Try again shortly.",
     },
   },
+  find: {
+    label: "Find in note",
+    previous: "Previous match",
+    next: "Next match",
+    empty: "No matches",
+    close: "Close find",
+  },
   search: {
     pickBody: "Choose a note from the search results to open it here.",
     label: "Search notes",

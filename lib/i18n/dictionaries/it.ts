@@ -62,6 +62,13 @@ export const it: Messages = {
       failed: "Impossibile completare la richiesta. Riprova tra poco.",
     },
   },
+  find: {
+    label: "Trova nella nota",
+    previous: "Precedente",
+    next: "Successivo",
+    empty: "Nessun risultato",
+    close: "Chiudi ricerca",
+  },
   search: {
     pickBody: "Scegli una nota dai risultati per aprirla qui.",
     label: "Cerca note",

@@ -1,0 +1,94 @@
+import { expect, test, type Page } from "@playwright/test";
+import { createDocNote, signUpAndEnter } from "./support/account";
+
+const field = (page: Page) => page.getByRole("searchbox", { name: "노트 안에서 찾기" });
+const bar = (page: Page) => page.getByRole("search", { name: "노트 안에서 찾기" });
+const count = (page: Page) => bar(page).getByRole("status");
+
+test("일반 문서의 서식 경계를 넘어 찾고 다음·이전 위치를 순환해도 원문과 저장 상태는 유지된다", async ({ page }) => {
+  await signUpAndEnter(page);
+  await createDocNote(page);
+  const body = page.getByTestId("note-body");
+  await body.evaluate(editor => {
+    editor.innerHTML = "<p>첫 <b>Amu</b>Note.*</p>" + "<p>한 줄</p>".repeat(90) + "<p>마지막 amunote.*</p>";
+    editor.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  const html = await body.innerHTML();
+  const state = page.getByTestId("save-state");
+  await expect(state).not.toHaveAttribute("data-saved-count", "0", { timeout: 15000 });
+  const saved = await state.getAttribute("data-saved-count");
+  await body.press("ControlOrMeta+f");
+  await expect(field(page)).toBeFocused();
+  await field(page).fill("amunote.*");
+  await expect(count(page)).toHaveText("1 / 2");
+  await expect(body.locator("b")).toBeInViewport();
+  await field(page).press("Enter");
+  await expect(count(page)).toHaveText("2 / 2");
+  await expect(body.locator("p").last()).toBeInViewport();
+  await expect(field(page)).toBeFocused();
+  await field(page).press("Enter");
+  await expect(body.locator("b")).toBeInViewport();
+  await field(page).press("Shift+Enter");
+  await expect(body.locator("p").last()).toBeInViewport();
+  await field(page).fill("없는 내용");
+  await expect(count(page)).toHaveText("결과 없음");
+  await expect(bar(page).getByRole("button", { name: "다음 결과" })).toBeDisabled();
+  await field(page).fill("AmuNote.*");
+  await expect(count(page)).toHaveText("1 / 2");
+  await field(page).press("Escape");
+  await expect(bar(page)).toHaveCount(0);
+  await expect(body).toBeFocused();
+  expect(await page.evaluate(() => window.getSelection()?.toString())).toBe("AmuNote.*");
+  expect(await body.innerHTML()).toBe(html);
+  expect(await page.evaluate(() => CSS.highlights.has("note-current"))).toBe(false);
+  await expect(state).toHaveAttribute("data-saved-count", saved!);
+  await expect(state).toHaveAttribute("data-state", "saved");
+});
+
+test("좁은 화면에서 Markdown 뷰어와 원문을 중복 없이 검색하고 원문 일치 위치를 선택한다", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await signUpAndEnter(page);
+  await page.getByRole("button", { name: "새 노트 만들기" }).first().click();
+  await page.getByRole("dialog").getByRole("button", { name: "Markdown" }).click();
+  const body = page.getByTestId("note-body");
+  const source = "첫 **검색**\n\n" + "중간 내용\n\n".repeat(80) + "# 마지막 검색";
+  await body.fill(source);
+  await page.getByRole("button", { name: "노트 안에서 찾기" }).click();
+  await field(page).fill("검색");
+  await expect(count(page)).toHaveText("1 / 2");
+  await bar(page).getByRole("button", { name: "이전 결과" }).click();
+  await expect(count(page)).toHaveText("2 / 2");
+  await expect(page.getByTestId("md-viewer").getByRole("heading")).toBeInViewport();
+  await page.getByRole("button", { name: "뷰어", exact: true }).click();
+  await expect(count(page)).toHaveText("1 / 2");
+  await bar(page).getByRole("button", { name: "다음 결과" }).click();
+  await expect(count(page)).toHaveText("2 / 2");
+  await expect.poll(() => body.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+  expect(await bar(page).evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await bar(page).getByRole("button", { name: "찾기 닫기" }).click();
+  await expect(body).toHaveValue(source);
+  expect(await body.evaluate((el: HTMLTextAreaElement) => el.selectionStart)).toBe(source.lastIndexOf("검색"));
+});
+
+test("그림판은 선택용 복제본을 제외하고 글상자 수정에 따라 결과를 갱신한다", async ({ page }) => {
+  await signUpAndEnter(page);
+  await page.getByRole("button", { name: "새 노트 만들기" }).first().click();
+  await page.getByRole("dialog").getByRole("button", { name: "그림판" }).click();
+  const body = page.getByTestId("note-body");
+  await page.getByRole("button", { name: "글상자", exact: true }).click();
+  await body.click({ position: { x: 80, y: 100 } });
+  await page.getByLabel("글상자 내용").fill("여기 여기");
+  await page.getByLabel("글상자 내용").press("Enter");
+  await page.getByRole("button", { name: "선택 및 이동" }).click();
+  await body.press("ControlOrMeta+f");
+  await field(page).fill("여기");
+  await expect(count(page)).toHaveText("1 / 2");
+  await field(page).press("Enter");
+  await expect(count(page)).toHaveText("2 / 2");
+  await body.locator('[data-kind="text"] g text').dblclick();
+  await page.getByLabel("글상자 내용").fill("여기");
+  await page.getByLabel("글상자 내용").press("Enter");
+  await expect(count(page)).toHaveText("1 / 1");
+  await body.press("ControlOrMeta+z");
+  await expect(count(page)).toHaveText("1 / 2");
+});

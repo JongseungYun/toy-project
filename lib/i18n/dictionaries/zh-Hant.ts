@@ -62,6 +62,13 @@ export const zhHant: Messages = {
       failed: "無法完成申請。請稍後再試。",
     },
   },
+  find: {
+    label: "在筆記中尋找",
+    previous: "上一個結果",
+    next: "下一個結果",
+    empty: "沒有結果",
+    close: "關閉尋找",
+  },
   search: {
     pickBody: "從搜尋結果選取筆記，即可在此開啟。",
     label: "搜尋筆記",

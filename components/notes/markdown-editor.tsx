@@ -174,7 +174,7 @@ export function MarkdownEditor({
         className="min-h-0 flex-1"
       >
         <ResizablePanel id="markdown-source" defaultSize="50%" minSize="20%">
-          <div className="flex h-full min-h-0 flex-col">
+          <div className="relative flex h-full min-h-0 flex-col">
           <div className="flex shrink-0 items-center border-b border-border px-2">
             <MarkdownLinkButton kind="link" editor={textarea} shortcutTrigger={linkButton} changeSource={changeSource} />
             <MarkdownLinkButton kind="image" editor={textarea} changeSource={changeSource} />
@@ -217,6 +217,7 @@ export function MarkdownEditor({
             <ResizablePanel id="markdown-preview" defaultSize="50%" minSize="20%">
               <div
                 data-testid="md-viewer"
+                id="note-viewer"
                 ref={previewPanel}
                 tabIndex={-1}
                 style={surface}

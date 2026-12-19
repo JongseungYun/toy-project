@@ -62,6 +62,13 @@ export const de: Messages = {
       failed: "Anfrage fehlgeschlagen. Versuchen Sie es später erneut.",
     },
   },
+  find: {
+    label: "In Notiz suchen",
+    previous: "Vorheriger Treffer",
+    next: "Nächster Treffer",
+    empty: "Kein Treffer",
+    close: "Suche schließen",
+  },
   search: {
     pickBody: "Wähle eine Notiz aus den Suchergebnissen, um sie hier zu öffnen.",
     label: "Notizen suchen",

@@ -20,6 +20,7 @@ import { searchHref } from "@/lib/notes/search";
 import { libraryHref, resolveLibraryView } from "@/lib/notes/library-view";
 import { resolveSort } from "@/lib/notes/sort";
 import { NoteRevisionButton } from "@/components/notes/note-revision-button";
+import { useNoteFind } from "@/components/notes/note-find";
 import type { RestoreRevisionResult } from "@/lib/notes/revisions";
 
 function SaveIndicator({
@@ -177,6 +178,7 @@ export function NoteFrame({
   const t = useMessages();
   const locale = useLocale();
   const params = useSearchParams();
+  const { button: findButton, bar: findBar, content: findContent } = useNoteFind();
   const compose = params.get("compose") === "1";
   useEffect(() => {
     if (!compose) return;
@@ -258,6 +260,7 @@ export function NoteFrame({
             className="ml-auto flex min-w-0 max-w-full shrink-0 flex-wrap items-center justify-end gap-1"
             data-testid="note-actions"
           >
+            {findButton}
             <NoteRevisionButton noteId={noteId} format={format} canRestore={status === "saved"} restore={onRestoreRevision} />
             {actions}
           </div>
@@ -279,7 +282,10 @@ export function NoteFrame({
         </div>
       )}
 
-      {children}
+      {findBar}
+      <div className="contents" ref={findContent}>
+        {children}
+      </div>
     </>
   );
 }

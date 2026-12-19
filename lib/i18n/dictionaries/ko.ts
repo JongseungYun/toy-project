@@ -62,6 +62,13 @@ export const ko: Messages = {
       failed: "요청을 완료하지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
     },
   },
+  find: {
+    label: "노트 안에서 찾기",
+    previous: "이전 결과",
+    next: "다음 결과",
+    empty: "결과 없음",
+    close: "찾기 닫기",
+  },
   search: {
     pickBody: "검색 결과에서 노트를 고르면 이 자리에 열립니다.",
     label: "노트 검색",

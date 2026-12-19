@@ -65,6 +65,7 @@ export interface Messages {
       failed: string;
     };
   };
+  find: { label: string; previous: string; next: string; empty: string; close: string };
   search: {
     pickBody: string;
     label: string;
