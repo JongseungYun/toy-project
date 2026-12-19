@@ -1,26 +1,15 @@
 import { matchRanges } from "./search";
 
-// 인라인 서식이 섞인 한 문구도 검색할 수 있게 문자열의 위치를 원래 텍스트 노드에 연결한다.
-function appendMatches(nodes: Text[], query: string, results: Range[]) {
-  if (!nodes.length) return;
-  const text = nodes.map(node => node.data).join("");
-  let index = 0;
-  let offset = 0;
-  for (const { start, end } of matchRanges(text, query)) {
-    while (offset + nodes[index].length <= start) {
-      offset += nodes[index++].length;
-    }
+export function textRanges(node: Text, matches: { start: number; end: number }[]) {
+  return matches.map(({ start, end }) => {
     const range = document.createRange();
-    range.setStart(nodes[index], start - offset);
-    while (offset + nodes[index].length < end) {
-      offset += nodes[index++].length;
-    }
-    range.setEnd(nodes[index], end - offset);
-    results.push(range);
-  }
+    range.setStart(node, start);
+    range.setEnd(node, end);
+    return range;
+  });
 }
 
-const boundary = /^(P|DIV|H[1-6]|LI|BR|HR|PRE|BLOCKQUOTE|TD|TH|IMG|TR)$/;
+const boundary = /^(P|DIV|H[1-6]|LI|BR|HR|PRE|BLOCKQUOTE|TD|TH|TR)$/;
 
 export function findNoteRanges(root: Element, query: string): Range[] {
   const results: Range[] = [];
@@ -28,29 +17,41 @@ export function findNoteRanges(root: Element, query: string): Range[] {
   if (root instanceof SVGSVGElement) {
     // 선택·지우개가 쓰는 투명한 복제본은 요소 안의 하위 그룹에 있다.
     for (const label of root.querySelectorAll('[data-kind="text"]:not([display="none"]) > text')) {
-      if (label.firstChild instanceof Text) appendMatches([label.firstChild], query, results);
+      const node = label.firstChild;
+      if (node instanceof Text) results.push(...textRanges(node, matchRanges(node.data, query)));
     }
     return results;
   }
-  const nodes: Text[] = [];
-  function flush() {
-    appendMatches(nodes, query, results);
-    nodes.length = 0;
-  }
+  // 보관함처럼 문단 경계는 공백으로, 인라인 서식은 이어진 글로 검색한다.
+  const nodes: { node: Text; offset: number }[] = [];
+  let text = "";
   function visit(parent: Element) {
     for (const child of parent.childNodes) {
       if (child instanceof Text) {
-        nodes.push(child);
+        nodes.push({ node: child, offset: text.length });
+        text += child.data;
       } else if (child instanceof Element) {
         const separate = boundary.test(child.tagName);
-        if (separate) flush();
+        if (separate) text += "\n";
         visit(child);
-        if (separate) flush();
+        if (separate) text += "\n";
       }
     }
   }
   visit(root);
-  flush();
+  let index = 0;
+  function locate(position: number) {
+    while (nodes[index].offset + nodes[index].node.length <= position) index++;
+    return nodes[index];
+  }
+  for (const { start, end } of matchRanges(text, query)) {
+    const first = locate(start);
+    const last = locate(end - 1);
+    const range = document.createRange();
+    range.setStart(first.node, start - first.offset);
+    range.setEnd(last.node, end - last.offset);
+    results.push(range);
+  }
   return results;
 }
 

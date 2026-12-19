@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { searchableText } from "./search-text";
+import { markdownSourceMatches } from "./markdown-search";
 
 describe("노트 본문 검색", () => {
+  it("Markdown 서식, 링크 주소, 코드 구분자를 고려해 일치 문구를 원문에 대응한다", () => {
+    const source = "[보기](https://example.com/keywords)\n\n**key**words와 `KEYWORDS`\n\n~~~\nkeywords\n~~~";
+    const ranges = markdownSourceMatches(source, "keywords");
+    expect(ranges.map(({ start, end }) => source.slice(start, end))).toEqual(["key**words", "KEYWORDS", "keywords"]);
+    expect(ranges.at(-1)?.start).toBe(source.lastIndexOf("keywords"));
+  });
+
   it("일반 문서의 서식 태그를 제외하고 본문 끝까지 읽는다", () => {
     const text = searchableText("doc", {
       html: `<p>${"앞부분 ".repeat(100)}</p><p><b>회의</b> 준비 &amp; &#xC77C;&#51221;</p><p style="color:red">내일</p>`,

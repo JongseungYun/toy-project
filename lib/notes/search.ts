@@ -1,5 +1,8 @@
 import type { NoteFormat } from "./types";
 
+/** 같은 결과를 다시 선택하면 경로가 바뀌지 않아 편집기에 이동을 직접 알린다. */
+export const REVISIT_SEARCH_RESULT = "note-revisit-search-result";
+
 export interface NoteSearchResult {
   id: string;
   format: NoteFormat;

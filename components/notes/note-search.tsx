@@ -37,6 +37,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { format } from "@/lib/i18n/messages";
 import { formatLabel, untitledTitle } from "@/lib/notes/display";
 import {
+  REVISIT_SEARCH_RESULT,
   matchRanges,
   normalizeSearchText,
   searchHref,
@@ -198,6 +199,11 @@ export function NoteSearchResults({
                     href={`/notes/${note.id}?${new URLSearchParams({ q: search.query })}`}
                     prefetch={false}
                     aria-current={activeNoteId === note.id ? "page" : undefined}
+                    onNavigate={event => {
+                      if (activeNoteId !== note.id) return;
+                      event.preventDefault();
+                      document.dispatchEvent(new Event(REVISIT_SEARCH_RESULT));
+                    }}
                   />
                 }
                 data-testid="search-result"

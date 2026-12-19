@@ -178,7 +178,8 @@ export function NoteFrame({
   const t = useMessages();
   const locale = useLocale();
   const params = useSearchParams();
-  const { button: findButton, bar: findBar, content: findContent } = useNoteFind();
+  const query = params.get("q");
+  const { button: findButton, bar: findBar, content: findContent } = useNoteFind(query);
   const compose = params.get("compose") === "1";
   useEffect(() => {
     if (!compose) return;
@@ -190,7 +191,6 @@ export function NoteFrame({
     });
     return () => cancelAnimationFrame(frame);
   }, [compose, noteId]);
-  const query = params.get("q");
   const view = resolveLibraryView(params.get("view") ?? undefined);
   const backHref = query
     ? searchHref(query)

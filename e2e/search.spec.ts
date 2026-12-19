@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { createDocNote, signUpAndEnter } from "./support/account";
 
 const SAVED = { timeout: 20_000 };
+const findBar = (page: Page) => page.getByRole("search", { name: "노트 안에서 찾기" });
 
 async function save(page: Page, previous = "0") {
   await expect(page.getByTestId("save-state")).not.toHaveAttribute(
@@ -106,13 +107,83 @@ test("R04: 폴더를 가로질러 세 형식의 본문 끝과 그림판의 모�
   await expect(results.locator("mark")).toHaveCount(4); // 제목과 본문에 있어도 한 노트다.
   await results.filter({ hasText: "학습 기록" }).click();
   await expect(page.getByTestId("note-body")).toHaveValue(/코드검색/);
-  await expect(page.getByRole("searchbox")).toHaveValue("공통검색");
+  await expect(findBar(page).getByRole("searchbox")).toHaveValue("공통검색");
+  await expect(findBar(page).getByRole("status")).toHaveText("1 / 1");
+  await expect(page.getByTestId("md-viewer").locator("strong")).toBeInViewport();
+  await expect(page.getByRole("search", { name: "노트 검색" }).getByRole("searchbox")).toHaveValue("공통검색");
   await expect(results).toHaveCount(3);
+  await results.filter({ hasText: "아이디어 그림" }).click();
+  await expect(page.locator("svg#note-body")).toBeVisible();
+  await expect(findBar(page).getByRole("status")).toHaveText("1 / 1");
+  await expect.poll(() => page.evaluate(() =>
+    Array.from(CSS.highlights.get("note-current") ?? [])[0]?.startContainer.textContent,
+  )).toBe("공통검색 두 번째 글상자");
+  await page.goBack();
+  await expect(page.getByTestId("md-viewer")).toBeVisible();
   await page.goBack();
   await expect(page.getByRole("searchbox")).toHaveValue("공통검색");
   await search(page, "코드검색");
   await expect(results).toHaveCount(1);
   await expect(results).toContainText("const 코드검색 = 1;");
+});
+
+test("R04: 첫 본문 결과로 이동하고 같은 노트를 다시 선택하면 접힌 첫 결과를 펼친다", async ({ page }) => {
+  await signUpAndEnter(page);
+  await createDocNote(page);
+  await page.getByLabel("노트 제목").fill("안건 정리");
+  const filler = "<p>회의 기록</p>".repeat(70);
+  await html(page, filler + "<h2>회의</h2><p>첫 <b>안</b>건</p><h2>추가</h2>" + filler + "<p>마지막 안건</p>");
+  await save(page);
+  await search(page, "안건");
+  const result = page.getByTestId("search-result");
+  await result.click();
+  const body = page.getByTestId("note-body");
+  const bar = findBar(page);
+  await expect(bar.getByRole("status")).toHaveText("1 / 2");
+  await expect(body.locator("b")).toBeInViewport();
+  await page.keyboard.press("Enter");
+  await expect(bar.getByRole("status")).toHaveText("2 / 2");
+  await page.keyboard.press("Shift+Enter");
+  await expect(bar.getByRole("status")).toHaveText("1 / 2");
+  await bar.getByRole("button", { name: "다음 결과" }).click();
+  await expect(body.getByText("마지막 안건")).toBeInViewport();
+  await bar.getByRole("button", { name: "찾기 닫기" }).click();
+  await page.getByRole("button", { name: "회의 섹션 접기" }).click();
+  await expect(body.locator("b")).toBeHidden();
+  await result.click();
+  await expect(bar.getByRole("status")).toHaveText("1 / 2");
+  await expect(body.locator("b")).toBeInViewport();
+  await expect(page.getByTestId("save-state")).toHaveAttribute("data-saved-count", "0");
+  await search(page, "첫 안건 추가");
+  await result.click();
+  await expect(bar.getByRole("status")).toHaveText("1 / 1");
+  await expect(body.locator("b")).toBeInViewport();
+  await search(page, "정리");
+  await result.click();
+  await expect(body.locator("p").first()).toBeInViewport();
+  await expect(bar).toHaveCount(0);
+  await body.press("ControlOrMeta+f");
+  await expect(bar.getByRole("searchbox")).toHaveValue("");
+});
+
+test("R04: Markdown 뷰어를 꺼 둔 경우 서식 기호를 건너뛰어 실제 원문으로 이동한다", async ({ page }) => {
+  await signUpAndEnter(page);
+  await page.getByRole("button", { name: "새 노트 만들기" }).first().click();
+  await page.getByRole("dialog").getByRole("button", { name: "Markdown" }).click();
+  const source = "[링크](https://example.com/target)\n\n" + "단락\n\n".repeat(100) + "**tar**get";
+  const body = page.getByTestId("note-body");
+  await body.fill(source);
+  await page.getByRole("button", { name: "뷰어", exact: true }).click();
+  await save(page);
+  await search(page, "target");
+  await page.getByTestId("search-result").click();
+  await expect(findBar(page).getByRole("status")).toHaveText("1 / 1");
+  await expect(page.getByTestId("md-viewer")).toHaveCount(0);
+  await expect.poll(() => body.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+  await page.keyboard.press("Escape");
+  await expect(findBar(page)).toHaveCount(0);
+  expect(await body.evaluate((el: HTMLTextAreaElement) => el.selectionStart)).toBe(source.lastIndexOf("tar"));
+  await expect(body).toHaveValue(source);
 });
 
 test("R04: 문자 그대로 찾고 저장한 새 본문을 같은 검색어로 다시 조회한다", async ({
@@ -216,6 +287,8 @@ test("R04: 좁은 화면에서 한글 조합을 마친 뒤 검색하고 결과�
   await expect(box).toHaveValue("한글 검색");
   await page.getByTestId("search-result").click();
   await expect(page.getByTestId("note-body")).toBeVisible();
+  await expect(findBar(page).getByRole("searchbox")).toHaveValue("한글 검색");
+  await expect(findBar(page).getByRole("searchbox")).not.toBeFocused();
   await page.getByRole("button", { name: "목록으로", exact: true }).click();
   await expect(box).toHaveValue("한글 검색");
   await expect(page.getByTestId("search-result")).toBeVisible();

@@ -1,12 +1,18 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { CaretDownIcon, CaretUpIcon, MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react";
 import { useMessages } from "@/components/i18n-provider";
 import { Button } from "@/components/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@/components/ui/input-group";
-import { findNoteRanges, revealNoteRange } from "@/lib/notes/find-in-note";
+import { findNoteRanges, revealNoteRange, textRanges } from "@/lib/notes/find-in-note";
+import { markdownSourceMatches } from "@/lib/notes/markdown-search";
 import { revealSection } from "@/lib/notes/note-sections";
+import { matchRanges, REVISIT_SEARCH_RESULT } from "@/lib/notes/search";
+
+function searchTarget(container: HTMLDivElement) {
+  return container.querySelector("#note-viewer") ?? container.querySelector("#note-body");
+}
 
 // textarea 내부에는 Range를 만들 수 없어 같은 줄바꿈과 스크롤을 쓰는 표시용 레이어를 둔다.
 function sourceLayer(source: HTMLTextAreaElement) {
@@ -39,6 +45,7 @@ function sourceLayer(source: HTMLTextAreaElement) {
     source,
     layer,
     syncScroll,
+    syncSize,
     remove() {
       observer.disconnect();
       source.removeEventListener("scroll", syncScroll);
@@ -50,40 +57,63 @@ function sourceLayer(source: HTMLTextAreaElement) {
 function reveal(range: Range, container: HTMLDivElement | null, mirror: ReturnType<typeof sourceLayer> | null) {
   if (!container) return;
   revealSection(range.startContainer);
+  if (range.endContainer !== range.startContainer) revealSection(range.endContainer);
+  mirror?.syncSize();
   revealNoteRange(range, container);
   if (mirror) mirror.source.scrollTop = mirror.layer.scrollTop;
 }
 
-function FindBar({ content, input, close }: {
+function FindBar({ content, input, initialQuery, close }: {
   content: RefObject<HTMLDivElement | null>;
   input: RefObject<HTMLInputElement | null>;
+  initialQuery: string;
   close: () => void;
 }) {
   const t = useMessages().find;
-  const [query, setQuery] = useState("");
-  const [matches, setMatches] = useState<Range[]>([]);
+  const [query, setQuery] = useState(initialQuery);
+  const bar = useRef<HTMLDivElement>(null);
+  const [results, setMatches] = useState<Range[] | null>(null);
+  const matches = results ?? [];
+  const pending = !!initialQuery && results === null;
+  const firstSearch = useRef(true);
   const [index, setIndex] = useState(0);
   const mirror = useRef<ReturnType<typeof sourceLayer> | null>(null);
   const active = matches[index];
+
+  // 검색 결과에서 들어올 때는 입력 키보드를 띄우지 않고 Enter와 Esc만 바로 받는다.
+  useLayoutEffect(() => {
+    if (initialQuery && !pending) bar.current?.focus({ preventScroll: true });
+  }, [initialQuery, pending]);
 
   useEffect(() => {
     const container = content.current!;
     let target: Element | null = null;
     let frame = 0;
     function refresh() {
-      target = container.querySelector("#note-viewer") ?? container.querySelector("#note-body");
+      target = searchTarget(container);
       if (mirror.current && mirror.current.source !== target) {
         mirror.current.remove();
         mirror.current = null;
       }
-      let root = target;
+      let next: Range[] = [];
       if (target instanceof HTMLTextAreaElement && query.trim()) {
         mirror.current ??= sourceLayer(target);
-        root = mirror.current.layer;
+        const root = mirror.current.layer;
         root.textContent = target.value;
         mirror.current.syncScroll();
+        if (root.firstChild instanceof Text) {
+          const offsets = query === initialQuery
+            ? markdownSourceMatches(target.value, query)
+            : matchRanges(target.value, query);
+          next = textRanges(root.firstChild, offsets);
+        }
+      } else if (target) {
+        next = findNoteRanges(target, query);
       }
-      setMatches(root ? findNoteRanges(root, query) : []);
+      // 제목만 일치하거나 저장본과 다른 초안을 열었다면 찾기 창을 띄우지 않는다.
+      if (firstSearch.current && initialQuery && !next.length) return close();
+      firstSearch.current = false;
+      setMatches(next);
       setIndex(0);
     }
     function schedule() {
@@ -104,15 +134,15 @@ function FindBar({ content, input, close }: {
       mirror.current?.remove();
       mirror.current = null;
     };
-  }, [content, query]);
+  }, [content, query, initialQuery, close]);
 
   useLayoutEffect(() => {
-    if (!matches.length || !CSS.highlights) return;
+    if (!results?.length || !CSS.highlights) return;
     const all = new Highlight();
-    for (const range of matches) all.add(range);
+    for (const range of results) all.add(range);
     CSS.highlights.set("note-match", all);
     return () => { CSS.highlights.delete("note-match"); };
-  }, [matches]);
+  }, [results]);
 
   useLayoutEffect(() => {
     if (!active) return;
@@ -141,14 +171,15 @@ function FindBar({ content, input, close }: {
     close();
   }
 
+  if (pending) return null;
   return (
-    <div role="search" aria-label={t.label} className="flex shrink-0 items-center justify-end gap-1 border-b border-border px-3 py-2"
+    <div ref={bar} tabIndex={-1} role="search" aria-label={t.label} className="flex shrink-0 items-center justify-end gap-1 border-b border-border px-3 py-2 outline-none"
       onKeyDown={event => {
         if (event.nativeEvent.isComposing || event.keyCode === 229) return;
         if (event.key === "Escape") {
           event.preventDefault();
           dismiss();
-        } else if (event.key === "Enter" && event.target === input.current) {
+        } else if (event.key === "Enter" && (event.target === input.current || event.target === bar.current)) {
           event.preventDefault();
           step(event.shiftKey ? -1 : 1);
         }
@@ -159,7 +190,7 @@ function FindBar({ content, input, close }: {
         ::highlight(note-current) { background-color: #fb923c; color: #1c1917; }
       `}</style>
       <InputGroup className="max-w-sm">
-        <InputGroupInput ref={input} autoFocus type="search" aria-label={t.label} placeholder={t.label}
+        <InputGroupInput ref={input} autoFocus={!initialQuery} type="search" aria-label={t.label} placeholder={t.label}
           value={query} onChange={event => setQuery(event.target.value)} autoComplete="off" />
         <InputGroupAddon align="inline-end">
           <InputGroupText role="status" className="text-xs tabular-nums">
@@ -177,18 +208,30 @@ function FindBar({ content, input, close }: {
   );
 }
 
-export function useNoteFind() {
+export function useNoteFind(searchQuery: string | null) {
   const t = useMessages().find;
-  const [open, setOpen] = useState(false);
+  const [request, setRequest] = useState<{ query: string; key: number } | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const content = useRef<HTMLDivElement>(null);
+  const close = useCallback(() => setRequest(null), []);
+  useEffect(() => {
+    if (!searchQuery) return;
+    const revisit = () => setRequest(previous => ({ query: searchQuery, key: (previous?.key ?? 0) + 1 }));
+    const frame = requestAnimationFrame(revisit);
+    document.addEventListener(REVISIT_SEARCH_RESULT, revisit);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener(REVISIT_SEARCH_RESULT, revisit);
+    };
+  }, [searchQuery]);
+
   useEffect(() => {
     function shortcut(event: KeyboardEvent) {
       if (event.defaultPrevented || event.isComposing || event.altKey || event.shiftKey ||
           !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "f") return;
       if (document.querySelector('[role="dialog"],[role="alertdialog"]')) return;
       event.preventDefault();
-      setOpen(true);
+      setRequest(previous => previous ?? { query: "", key: 0 });
       input.current?.select();
     }
     document.addEventListener("keydown", shortcut);
@@ -199,10 +242,11 @@ export function useNoteFind() {
     button: (
       <Button type="button" variant="outline" size="icon-sm" aria-label={t.label}
         title={`${t.label} (Ctrl/⌘+F)`} aria-keyshortcuts="Control+F Meta+F"
-        aria-expanded={open} onClick={() => setOpen(!open)}>
+        aria-expanded={!!request} onClick={() => setRequest(request ? null : { query: "", key: 0 })}>
         <MagnifyingGlassIcon />
       </Button>
     ),
-    bar: open && <FindBar content={content} input={input} close={() => setOpen(false)} />,
+    bar: request && <FindBar key={request.key} initialQuery={request.query}
+      content={content} input={input} close={close} />,
   };
 }
