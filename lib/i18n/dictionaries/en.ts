@@ -367,6 +367,8 @@ export const en: Messages = {
     },
   },
   outline: {
+    collapse: "Collapse section {title}",
+    expand: "Expand section {title}",
     title: "Outline",
     empty: "Add headings to the note to see them here.",
     style: "Paragraph style",

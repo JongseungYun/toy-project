@@ -367,6 +367,8 @@ export const es: Messages = {
     },
   },
   outline: {
+    collapse: "Contraer sección {title}",
+    expand: "Expandir sección {title}",
     title: "Índice",
     empty: "Añade títulos al contenido para verlos aquí.",
     style: "Estilo de párrafo",

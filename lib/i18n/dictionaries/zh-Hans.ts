@@ -367,6 +367,8 @@ export const zhHans: Messages = {
     },
   },
   outline: {
+    collapse: "折叠“{title}”部分",
+    expand: "展开“{title}”部分",
     title: "目录",
     empty: "在正文中添加标题后，即可在这里查看。",
     style: "段落样式",

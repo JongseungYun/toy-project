@@ -367,6 +367,8 @@ export const ja: Messages = {
     },
   },
   outline: {
+    collapse: "「{title}」を折りたたむ",
+    expand: "「{title}」を展開",
     title: "目次",
     empty: "本文に見出しを追加すると、ここに表示されます。",
     style: "段落スタイル",

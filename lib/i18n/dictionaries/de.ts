@@ -367,6 +367,8 @@ export const de: Messages = {
     },
   },
   outline: {
+    collapse: "Abschnitt {title} einklappen",
+    expand: "Abschnitt {title} ausklappen",
     title: "Gliederung",
     empty: "Füge der Notiz Überschriften hinzu, um sie hier zu sehen.",
     style: "Absatzformat",

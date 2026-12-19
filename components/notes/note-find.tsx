@@ -6,6 +6,7 @@ import { useMessages } from "@/components/i18n-provider";
 import { Button } from "@/components/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@/components/ui/input-group";
 import { findNoteRanges, revealNoteRange } from "@/lib/notes/find-in-note";
+import { revealSection } from "@/lib/notes/note-sections";
 
 // textarea 내부에는 Range를 만들 수 없어 같은 줄바꿈과 스크롤을 쓰는 표시용 레이어를 둔다.
 function sourceLayer(source: HTMLTextAreaElement) {
@@ -48,6 +49,7 @@ function sourceLayer(source: HTMLTextAreaElement) {
 
 function reveal(range: Range, container: HTMLDivElement | null, mirror: ReturnType<typeof sourceLayer> | null) {
   if (!container) return;
+  revealSection(range.startContainer);
   revealNoteRange(range, container);
   if (mirror) mirror.source.scrollTop = mirror.layer.scrollTop;
 }

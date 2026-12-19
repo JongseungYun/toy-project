@@ -363,7 +363,15 @@ export interface Messages {
       loginRequired: string;
     };
   };
-  outline: { title: string; empty: string; style: string; paragraph: string; heading: string };
+  outline: {
+    title: string;
+    empty: string;
+    style: string;
+    paragraph: string;
+    heading: string;
+    collapse: string;
+    expand: string;
+  };
   storageGuide: { title: string; capacity: string; backup: string; export: string; availability: string; transfer: string };
   backup: {
     title: string;

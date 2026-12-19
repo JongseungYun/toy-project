@@ -367,6 +367,8 @@ export const zhHant: Messages = {
     },
   },
   outline: {
+    collapse: "收合「{title}」區段",
+    expand: "展開「{title}」區段",
     title: "目錄",
     empty: "在內文加入標題後，即可在這裡查看。",
     style: "段落樣式",

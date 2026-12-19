@@ -11,6 +11,8 @@ import { NoteFrame } from "@/components/notes/note-frame";
 import { ExportButton } from "@/components/notes/export-button";
 import { PrintNoteButton } from "@/components/notes/print-note-button";
 import { NoteOutline } from "@/components/notes/note-outline";
+import { NoteSections } from "@/components/notes/note-sections";
+import { documentHtml } from "@/lib/notes/note-sections";
 import { useMessages } from "@/components/i18n-provider";
 import { useNoteAutosave } from "@/components/notes/use-note-autosave";
 import { normalizeDocHtml, plainTextHtml, restoreDocFormatting } from "@/lib/notes/doc-formatting";
@@ -58,7 +60,7 @@ export function DocEditor({
   useDocTableResize(editorRef);
 
   const readDraft = useCallback(() => {
-    const html = editorRef.current?.innerHTML ?? "";
+    const html = editorRef.current ? documentHtml(editorRef.current) : "";
     return { content: { html }, preview: previewFromHtml(html) };
   }, []);
 
@@ -125,107 +127,110 @@ export function DocEditor({
       }
     >
       <div className="min-h-0 flex-1 overflow-y-auto bg-muted/40 p-4 sm:p-6">
-        <div
-          ref={editorRef}
-          contentEditable
-          suppressContentEditableWarning
-          role="textbox"
-          aria-multiline="true"
-          aria-label={t.note.bodyLabel}
-          data-testid="note-body"
-          id="note-body"
-          onInput={() => {
-            if (splittingTask.current && editorRef.current) {
-              const item = rangeElement(editorRange(editorRef.current))?.closest("li");
-              if (item) item.dataset.task = "open";
-              splittingTask.current = false;
-            }
-            if (editorRef.current) clearWhiteHeaderBackgrounds(editorRef.current);
-            autosave.scheduleSave();
-          }}
-          onClick={(event) => {
-            const item = event.target instanceof HTMLElement ? event.target.closest("li[data-task]") : null;
-            if (!(item instanceof HTMLElement)) return;
-            const offset = item.getBoundingClientRect().left - event.clientX;
-            if (offset >= 0 && offset <= 24) {
-              toggleTask(item);
+        <div className="relative grid min-h-full grid-cols-[minmax(0,1fr)]">
+          <div
+            ref={editorRef}
+            contentEditable
+            suppressContentEditableWarning
+            role="textbox"
+            aria-multiline="true"
+            aria-label={t.note.bodyLabel}
+            data-testid="note-body"
+            id="note-body"
+            onInput={() => {
+              if (splittingTask.current && editorRef.current) {
+                const item = rangeElement(editorRange(editorRef.current))?.closest("li");
+                if (item) item.dataset.task = "open";
+                splittingTask.current = false;
+              }
+              if (editorRef.current) clearWhiteHeaderBackgrounds(editorRef.current);
               autosave.scheduleSave();
-            }
-          }}
-          onKeyDown={(event) => {
-            if ((event.ctrlKey || event.metaKey) && event.key === "Enter" && !event.nativeEvent.isComposing) {
-              const item = rangeElement(editorRange(event.currentTarget))?.closest("li[data-task]");
-              if (item instanceof HTMLElement) {
-                event.preventDefault();
+            }}
+            onClick={(event) => {
+              const item = event.target instanceof HTMLElement ? event.target.closest("li[data-task]") : null;
+              if (!(item instanceof HTMLElement)) return;
+              const offset = item.getBoundingClientRect().left - event.clientX;
+              if (offset >= 0 && offset <= 24) {
                 toggleTask(item);
                 autosave.scheduleSave();
-                return;
               }
-            }
-            plainPaste.current = (event.ctrlKey || event.metaKey) && event.shiftKey;
-            if (event.key === "Tab" && !event.ctrlKey && !event.metaKey && !event.altKey && !event.nativeEvent.isComposing) {
-              if (moveTableCell(event.currentTarget, event.shiftKey)) {
+            }}
+            onKeyDown={(event) => {
+              if ((event.ctrlKey || event.metaKey) && event.key === "Enter" && !event.nativeEvent.isComposing) {
+                const item = rangeElement(editorRange(event.currentTarget))?.closest("li[data-task]");
+                if (item instanceof HTMLElement) {
+                  event.preventDefault();
+                  toggleTask(item);
+                  autosave.scheduleSave();
+                  return;
+                }
+              }
+              plainPaste.current = (event.ctrlKey || event.metaKey) && event.shiftKey;
+              if (event.key === "Tab" && !event.ctrlKey && !event.metaKey && !event.altKey && !event.nativeEvent.isComposing) {
+                if (moveTableCell(event.currentTarget, event.shiftKey)) {
+                  event.preventDefault();
+                  autosave.scheduleSave();
+                  return;
+                }
+                const selection = window.getSelection();
+                const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
+                const inListItem = (node: Node) => {
+                  const element = node instanceof Element ? node : node.parentElement;
+                  const item = element?.closest("li");
+                  return item && event.currentTarget.contains(item);
+                };
+                // 목록 안에서만 Tab을 편집 명령으로 쓴다. 일반 문단에서는
+                // 브라우저의 다음/이전 컨트롤로 이동하는 동작을 그대로 둔다.
+                if (range && inListItem(range.startContainer) && inListItem(range.endContainer)) {
+                  event.preventDefault();
+                  applyCommand(event.shiftKey ? "outdent" : "indent");
+                  autosave.scheduleSave();
+                  return;
+                }
+              }
+              if (event.ctrlKey || event.metaKey) {
+                const key = event.key.toLowerCase();
+                if ((key === "z" || key === "y") && restoreDocFormatting(event.currentTarget, key === "y" || event.shiftKey)) {
+                  event.preventDefault();
+                  autosave.scheduleSave();
+                }
+              }
+            }}
+            onKeyUp={() => { plainPaste.current = false; }}
+            onBeforeInput={(event) => {
+              const inputType = (event.nativeEvent as InputEvent).inputType;
+              if ((inputType === "historyUndo" || inputType === "historyRedo") && restoreDocFormatting(event.currentTarget, inputType === "historyRedo")) {
                 event.preventDefault();
                 autosave.scheduleSave();
-                return;
               }
-              const selection = window.getSelection();
-              const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
-              const inListItem = (node: Node) => {
-                const element = node instanceof Element ? node : node.parentElement;
-                const item = element?.closest("li");
-                return item && event.currentTarget.contains(item);
-              };
-              // 목록 안에서만 Tab을 편집 명령으로 쓴다. 일반 문단에서는
-              // 브라우저의 다음/이전 컨트롤로 이동하는 동작을 그대로 둔다.
-              if (range && inListItem(range.startContainer) && inListItem(range.endContainer)) {
-                event.preventDefault();
-                applyCommand(event.shiftKey ? "outdent" : "indent");
-                autosave.scheduleSave();
-                return;
-              }
-            }
-            if (event.ctrlKey || event.metaKey) {
-              const key = event.key.toLowerCase();
-              if ((key === "z" || key === "y") && restoreDocFormatting(event.currentTarget, key === "y" || event.shiftKey)) {
-                event.preventDefault();
-                autosave.scheduleSave();
-              }
-            }
-          }}
-          onKeyUp={() => { plainPaste.current = false; }}
-          onBeforeInput={(event) => {
-            const inputType = (event.nativeEvent as InputEvent).inputType;
-            if ((inputType === "historyUndo" || inputType === "historyRedo") && restoreDocFormatting(event.currentTarget, inputType === "historyRedo")) {
+            }}
+            onPaste={(event) => {
               event.preventDefault();
+              setImageError(null);
+              const image = Array.from(event.clipboardData.files).find(file => file.type.startsWith("image/"));
+              if (image && !plainPaste.current) {
+                void insertImage(image, editorRange(event.currentTarget)?.cloneRange() ?? null);
+                return;
+              }
+              const html = event.clipboardData.getData("text/html");
+              const text = event.clipboardData.getData("text/plain");
+              const content = html && !plainPaste.current ? normalizeTableHeaderHtml(normalizeDocHtml(html)) : plainTextHtml(text);
+              plainPaste.current = false;
+              if (!content) return;
+              if (content.includes("<img") && !fits(event.currentTarget, content)) {
+                setImageError("imageBudget");
+                return;
+              }
+              document.execCommand("insertHTML", false, content);
+              clearWhiteHeaderBackgrounds(event.currentTarget);
               autosave.scheduleSave();
-            }
-          }}
-          onPaste={(event) => {
-            event.preventDefault();
-            setImageError(null);
-            const image = Array.from(event.clipboardData.files).find(file => file.type.startsWith("image/"));
-            if (image && !plainPaste.current) {
-              void insertImage(image, editorRange(event.currentTarget)?.cloneRange() ?? null);
-              return;
-            }
-            const html = event.clipboardData.getData("text/html");
-            const text = event.clipboardData.getData("text/plain");
-            const content = html && !plainPaste.current ? normalizeTableHeaderHtml(normalizeDocHtml(html)) : plainTextHtml(text);
-            plainPaste.current = false;
-            if (!content) return;
-            if (content.includes("<img") && !fits(event.currentTarget, content)) {
-              setImageError("imageBudget");
-              return;
-            }
-            document.execCommand("insertHTML", false, content);
-            clearWhiteHeaderBackgrounds(event.currentTarget);
-            autosave.scheduleSave();
-          }}
-          style={surface}
-          className="prose-note doc-list-markers doc-tables min-h-full w-full rounded-2xl bg-card p-6 text-[15px] leading-7 shadow-sm outline-none ring-1 ring-foreground/5"
-          dangerouslySetInnerHTML={{ __html: initialHtml }}
-        />
+            }}
+            style={surface}
+            className="prose-note doc-list-markers doc-tables min-h-full w-full rounded-2xl bg-card p-6 text-[15px] leading-7 shadow-sm outline-none ring-1 ring-foreground/5"
+            dangerouslySetInnerHTML={{ __html: initialHtml }}
+          />
+          <NoteSections body={editorRef} />
+        </div>
       </div>
 
       {imageError && <p role="alert" className="px-3 py-1 text-sm text-destructive">{t.formatBar[imageError]}</p>}

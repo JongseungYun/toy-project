@@ -6,6 +6,7 @@ import { useMessages } from "@/components/i18n-provider";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { markdownOutline } from "@/lib/notes/markdown-outline";
+import { HEADING_SELECTOR, headingLabel, revealSection } from "@/lib/notes/note-sections";
 
 type Entry = { text: string; depth: number; jump: () => void };
 type Props = { editor: RefObject<HTMLDivElement | null> }
@@ -14,11 +15,12 @@ type Props = { editor: RefObject<HTMLDivElement | null> }
 function readEntries(props: Props): Entry[] {
   const root = "editor" in props ? props.editor.current : props.viewer.current;
   if (root) {
-    return Array.from(root.querySelectorAll<HTMLElement>("h1,h2,h3,h4,h5,h6"), heading => ({
-      text: heading.textContent.trim() || heading.querySelector("img")?.alt || "",
+    return Array.from(root.querySelectorAll<HTMLElement>(HEADING_SELECTOR), heading => ({
+      text: headingLabel(heading),
       depth: Number(heading.tagName.slice(1)),
       jump() {
         if (!root.contains(heading)) return;
+        revealSection(heading);
         root.focus({ preventScroll: true });
         if (root.isContentEditable) window.getSelection()?.collapse(heading, 0);
         heading.scrollIntoView({ block: "start", inline: "nearest" });

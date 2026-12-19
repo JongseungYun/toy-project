@@ -15,6 +15,7 @@ import { MarkdownLinkButton } from "@/components/notes/markdown-link-button";
 import { ExportButton } from "@/components/notes/export-button";
 import { PrintNoteButton } from "@/components/notes/print-note-button";
 import { NoteOutline } from "@/components/notes/note-outline";
+import { NoteSections } from "@/components/notes/note-sections";
 import { useMessages } from "@/components/i18n-provider";
 import { useNoteAutosave } from "@/components/notes/use-note-autosave";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
@@ -215,15 +216,13 @@ export function MarkdownEditor({
               className="w-2 shrink-0 aria-[orientation=horizontal]:h-3"
             />
             <ResizablePanel id="markdown-preview" defaultSize="50%" minSize="20%">
-              <div
-                data-testid="md-viewer"
-                id="note-viewer"
-                ref={previewPanel}
-                tabIndex={-1}
-                style={surface}
-                className="prose-md h-full min-h-0 min-w-0 overflow-y-auto bg-card p-5 text-sm"
-              >
-                <Markdown remarkPlugins={[remarkGfm]}>{source}</Markdown>
+              <div data-testid="md-viewer" style={surface} className="h-full min-h-0 min-w-0 overflow-y-auto bg-card">
+                <div className="relative">
+                  <div id="note-viewer" ref={previewPanel} tabIndex={-1} className="prose-md p-5 pl-7 text-sm">
+                    <Markdown remarkPlugins={[remarkGfm]}>{source}</Markdown>
+                  </div>
+                  <NoteSections body={previewPanel} />
+                </div>
               </div>
             </ResizablePanel>
           </>

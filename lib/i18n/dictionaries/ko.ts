@@ -367,6 +367,8 @@ export const ko: Messages = {
     },
   },
   outline: {
+    collapse: "{title} 섹션 접기",
+    expand: "{title} 섹션 펼치기",
     title: "목차",
     empty: "본문에 제목을 추가하면 여기에 표시됩니다.",
     style: "문단 스타일",
