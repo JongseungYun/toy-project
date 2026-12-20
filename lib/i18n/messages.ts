@@ -81,6 +81,20 @@ export interface Messages {
     failedBody: string;
     close: string;
   };
+  tags: {
+    edit: string;
+    name: string;
+    add: string;
+    remove: string;
+    duplicate: string;
+    suggestions: string;
+    filter: string;
+    clear: string;
+    empty: string;
+    hint: string;
+    failed: string;
+    loadFailed: string;
+  };
   library: {
     viewLabel: string;
     folderView: string;

@@ -10,7 +10,8 @@ import {
 import { signBackgroundUrls } from "@/lib/notes/background-actions";
 import { displayTitle } from "@/lib/notes/display";
 import { folderPath, listAllFolders, listFolders } from "@/lib/notes/folders";
-import { getNote, listNotes, searchNotes } from "@/lib/notes/queries";
+import { getNote, listNotes, listNoteTags, searchNotes } from "@/lib/notes/queries";
+import { tagFromParam } from "@/lib/notes/tags";
 import { normalizeSearchText } from "@/lib/notes/search";
 import { resolveLibraryView } from "@/lib/notes/library-view";
 import { resolveSort } from "@/lib/notes/sort";
@@ -45,6 +46,7 @@ export default async function NotePage({
     dir?: string;
     q?: string | string[];
     view?: string | string[];
+    tag?: string | string[];
   }>;
 }) {
   const { locale, t } = await getMessages();
@@ -52,6 +54,7 @@ export default async function NotePage({
   const queryParams = await searchParams;
   const sort = resolveSort(queryParams);
   const view = resolveLibraryView(queryParams.view);
+  const tag = view === "all" ? tagFromParam(queryParams.tag) : "";
   const query = normalizeSearchText(
     typeof queryParams.q === "string" ? queryParams.q : "",
   );
@@ -75,6 +78,7 @@ export default async function NotePage({
     notesResult,
     allFoldersResult,
     searchResult,
+    tags,
   ] = await Promise.all([
     displayName(),
     folderPath(folderId, t.library.root),
@@ -83,11 +87,12 @@ export default async function NotePage({
       : listFolders(folderId, sort),
     query
       ? Promise.resolve({ ok: true as const, data: [] })
-      : listNotes(sort, folderId, view),
+      : listNotes(sort, folderId, view, tag),
     listAllFolders(),
     query
       ? searchNotes(query)
       : Promise.resolve({ ok: true as const, data: [] }),
+    listNoteTags(),
   ]);
   if (
     !pathResult.ok ||
@@ -121,6 +126,8 @@ export default async function NotePage({
       background={background}
       shareToken={note.shareToken ?? null}
       pinned={note.isPinned ?? false}
+      tags={note.tags ?? []}
+      availableTags={tags}
     />
   );
 
@@ -137,6 +144,8 @@ export default async function NotePage({
       activeNoteId={note.id}
       narrow="detail"
       view={view}
+      tag={tag}
+      tags={tags}
       folderLabels={allFolders}
       search={
         query

@@ -18,6 +18,7 @@ import type { NoteSummary } from "@/lib/notes/types";
 import type { Messages } from "@/lib/i18n/messages";
 import { CanvasShape } from "@/components/notes/canvas-figure";
 import { PinButton } from "@/components/notes/pin-button";
+import { Badge } from "@/components/ui/badge";
 
 /** 글로 쓰는 형식의 미리보기. 저장할 때 뽑아 둔 발췌를 작게 줄여 종이처럼 보인다. */
 function TextThumb({ title, preview }: { title: string; preview: string }) {
@@ -115,6 +116,16 @@ export function NoteListItem({
             title={folderLabel}
           >
             {folderLabel}
+          </span>
+        )}
+        {!!note.tags?.length && (
+          <span className="mt-1 flex items-center gap-1" title={note.tags.map(tag => "#" + tag).join(" ")}>
+            {note.tags.slice(0, 2).map(tag => (
+              <Badge key={tag} variant="secondary" className="min-w-0 shrink">
+                <span className="truncate">#{tag}</span>
+              </Badge>
+            ))}
+            {note.tags.length > 2 && <span className="text-xs text-muted-foreground">+{note.tags.length - 2}</span>}
           </span>
         )}
       </span>

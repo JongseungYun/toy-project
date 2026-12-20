@@ -21,6 +21,8 @@ test("R08: 다른 계정에 세 형식·중첩 폴더·이미지·휴지통·이
   const source = await backupAccount(request, await signUpAndEnter(page));
   const seeded = await seedBackup(request, source);
   const sourceRest = backupRest(request, source);
+  const labels = ["기획", "회의 기록"];
+  await sourceRest.patch(`notes?id=eq.${seeded.doc}`, { tags: labels });
   const original = await sourceRest.rows("notes?order=id");
   await page.goto("/settings");
   const downloadPromise = page.waitForEvent("download");
@@ -34,6 +36,7 @@ test("R08: 다른 계정에 세 형식·중첩 폴더·이미지·휴지통·이
   const { manifest, images } = decodeBackup(bytes);
   expect(manifest.folders).toHaveLength(5);
   expect(manifest.notes).toHaveLength(5);
+  expect(manifest.notes.find(note => note.id === seeded.doc)?.tags).toEqual(labels);
   expect(manifest.revisions).toHaveLength(4);
   expect(manifest.images).toHaveLength(1);
   expect(Buffer.from(images[manifest.images[0].path])).toEqual(BACKUP_PNG);
@@ -52,6 +55,13 @@ test("R08: 다른 계정에 세 형식·중첩 폴더·이미지·휴지통·이
       await signUpAndEnter(targetPage),
     );
     const targetRest = backupRest(request, target);
+    expect(await targetRest.insert("rpc/list_note_tags", {})).toEqual([]);
+    const denied = await request.post(`${backupUrl()}/rest/v1/rpc/set_note_tag`, {
+      headers: target.headers,
+      data: { target_note: seeded.doc, label: "다른 계정", attached: true },
+    });
+    expect(denied.ok()).toBe(true);
+    expect(await denied.text()).toMatch(/^(null)?$/);
     const [kept] = await targetRest.insert("notes", {
       owner_id: target.id,
       format: "doc",
@@ -90,6 +100,7 @@ test("R08: 다른 계정에 세 형식·중첩 폴더·이미지·휴지통·이
       expect(copy.version).toBe(before.version);
       expect(copy.content).toEqual(before.content);
       expect(copy.is_pinned).toBe(before.is_pinned);
+      expect(copy.tags).toEqual(before.tags);
       expect(copy.format).toBe(before.format);
       if (before.background.kind === "color")
         expect(copy.background).toEqual(before.background);

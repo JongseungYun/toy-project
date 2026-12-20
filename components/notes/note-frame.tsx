@@ -202,6 +202,8 @@ export function NoteFrame({
             sort: params.get("sort") ?? undefined,
             dir: params.get("dir") ?? undefined,
           }),
+          null,
+          params.get("tag") ?? "",
         );
   const needsAttention =
     status === "error" ||

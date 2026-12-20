@@ -18,11 +18,13 @@ import {
 } from "@/lib/notes/search";
 import { searchableText } from "@/lib/notes/search-text";
 import type { LibraryView } from "@/lib/notes/library-view";
+import { hasTag } from "./tags";
 
 interface NoteRow {
   id: string;
   folder_id: string | null;
   is_pinned: boolean;
+  tags?: string[];
   background: unknown;
   share_token: string | null;
   format: Note["format"];
@@ -37,6 +39,12 @@ interface NoteRow {
 // 배경도 목록이 함께 읽는다. 좌측 목록의 썸네일이 노트와 같은 배경을 입는다.
 const SUMMARY_COLUMNS =
   "id, format, title, preview, version, created_at, updated_at, background, folder_id, is_pinned";
+
+export async function listNoteTags(): Promise<string[] | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("list_note_tags");
+  return error || !Array.isArray(data) ? null : data;
+}
 
 export async function lastCreatedFormat(): Promise<NoteFormat | null> {
   const user = await currentUser();
@@ -61,6 +69,7 @@ function toSummary(row: Omit<NoteRow, "content" | "share_token">): NoteSummary {
     background: row.background,
     folderId: row.folder_id,
     isPinned: row.is_pinned,
+    tags: row.tags ?? [],
   };
 }
 
@@ -72,6 +81,7 @@ export async function listNotes(
   sort: ResolvedSort,
   folderId: string | null = null,
   view: LibraryView = "folder",
+  tag = "",
 ): Promise<ReadResult<NoteSummary[]>> {
   const user = await currentUser();
   if (!user) return { ok: false };
@@ -79,10 +89,11 @@ export async function listNotes(
   const supabase = await createClient();
   const notes: NoteSummary[] = [];
   const pageSize = 200;
-  for (let offset = 0; ; offset += pageSize) {
+  let withTags = true;
+  for (let offset = 0; ;) {
     let query = supabase
       .from("notes")
-      .select(SUMMARY_COLUMNS)
+      .select(withTags ? `${SUMMARY_COLUMNS}, tags` : SUMMARY_COLUMNS)
       .eq("owner_id", user.id)
       .is("deleted_at", null);
     if (view === "folder")
@@ -94,10 +105,17 @@ export async function listNotes(
       .order("is_pinned", { ascending: false })
       .order(sortColumn(sort.key), { ascending: sort.ascending })
       .order("id", { ascending: true })
-      .range(offset, offset + pageSize - 1);
+      .range(offset, offset + pageSize - 1)
+      .overrideTypes<Omit<NoteRow, "content" | "share_token">[], { merge: false }>();
+    // 태그 열이 아직 없는 환경에서도 기존 노트 목록과 본문을 열 수 있어야 한다.
+    if (withTags && error?.code === "42703" && !tag) {
+      withTags = false;
+      continue;
+    }
     if (error || !data) return { ok: false };
-    notes.push(...data.map(toSummary));
+    notes.push(...data.filter(row => !tag || hasTag(row.tags ?? [], tag)).map(toSummary));
     if (data.length < pageSize) return { ok: true, data: notes };
+    offset += pageSize;
   }
 }
 
@@ -160,13 +178,16 @@ export async function searchNotes(
 export const getNote = cache(
   async (id: string): Promise<ReadResult<Note | null>> => {
     const supabase = await createClient();
-    const { data, error } = await supabase
+    const read = (columns: string) => supabase
       .from("notes")
-      .select(`${SUMMARY_COLUMNS}, content, share_token, owner_id`)
+      .select(columns)
       .eq("id", id)
       .is("deleted_at", null)
       .maybeSingle<NoteRow & { owner_id: string }>();
 
+    const columns = `${SUMMARY_COLUMNS}, content, share_token, owner_id`;
+    const result = await read(`${columns}, tags`);
+    const { data, error } = result.error?.code === "42703" ? await read(columns) : result;
     if (error) return { ok: false };
     if (!data) return { ok: true, data: null };
     return {

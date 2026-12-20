@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { GearIcon, NotePencilIcon, TrashIcon } from "@phosphor-icons/react/ssr";
+import { GearIcon, NotePencilIcon, TrashIcon, XIcon } from "@phosphor-icons/react/ssr";
 import type { Crumb, FolderSummary } from "@/lib/notes/folders";
 import type { ResolvedSort } from "@/lib/notes/sort";
 import type { NoteSummary } from "@/lib/notes/types";
@@ -13,7 +13,8 @@ import { LibraryViewport } from "@/components/notes/library-viewport";
 import { LibraryNoteList } from "@/components/notes/library-note-list";
 import { SortControls } from "@/components/notes/sort-controls";
 import { LibraryViewSwitcher } from "@/components/notes/library-view-switcher";
-import type { LibraryView } from "@/lib/notes/library-view";
+import { TagFilter } from "@/components/notes/tag-filter";
+import { libraryHref, type LibraryView } from "@/lib/notes/library-view";
 import {
   NoteSearchForm,
   NoteSearchResults,
@@ -48,6 +49,8 @@ export function LibraryShell({
   activeNoteId,
   search,
   view = "folder",
+  tag = "",
+  tags = [],
   folderLabels,
   narrow = "list",
   t,
@@ -66,6 +69,8 @@ export function LibraryShell({
   activeNoteId?: string;
   search?: SearchPanelData;
   view?: LibraryView;
+  tag?: string;
+  tags?: string[] | null;
   folderLabels?: { id: string; label: string }[];
   narrow?: NarrowPane;
   children: React.ReactNode;
@@ -127,12 +132,21 @@ export function LibraryShell({
               <>
                 {view === "folder" ? (
                   <FolderBar crumbs={crumbs} />
+                ) : tag ? (
+                  <Button size="xs" variant="secondary" className="max-w-full self-start"
+                    nativeButton={false} render={<Link href={libraryHref("all", sort)} />}
+                    aria-label={format(t.tags.clear, { tag })}>
+                    <span className="truncate">#{tag}</span><XIcon data-icon="inline-end" />
+                  </Button>
                 ) : (
                   <p className="text-xs text-muted-foreground">
                     {view === "all" ? t.library.allView : t.library.pinnedView}
                   </p>
                 )}
-                <SortControls sort={sort} />
+                <div className="flex items-center gap-2">
+                  <div className="min-w-0 flex-1"><SortControls sort={sort} /></div>
+                  <TagFilter tags={tags} tag={tag} sort={sort} />
+                </div>
               </>
             )}
           </div>
@@ -158,7 +172,7 @@ export function LibraryShell({
                   <FolderListItem key={folder.id} folder={folder} t={t} />
                 ))}
 
-                {notes.length > 0 && <LibraryNoteList key={`${view}/${here ?? ""}`}
+                {notes.length > 0 && <LibraryNoteList key={`${view}/${here ?? ""}/${tag}`} tag={tag}
                   notes={notes} folders={folderLabels} activeNoteId={activeNoteId} view={view}
                   sort={sort} locale={locale} backgroundUrls={backgroundUrls} />}
                 {view !== "folder" && notes.length === 0 && (
@@ -166,7 +180,7 @@ export function LibraryShell({
                     role="status"
                     className="px-2 py-4 text-sm text-muted-foreground"
                   >
-                    {view === "pinned" ? t.library.noPinned : t.library.noNotes}
+                    {tag ? t.tags.empty : view === "pinned" ? t.library.noPinned : t.library.noNotes}
                   </p>
                 )}
               </>

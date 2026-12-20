@@ -9,6 +9,7 @@ import type {
   NoteBackup,
 } from "./backup-types";
 import { backupHtml } from "./backup-html";
+import { tagFromParam } from "./tags";
 
 // 파일 입력의 구조 검증. 실행 코드의 손질은 backup-file에서 별도로 한다.
 function check(condition: unknown): asserts condition {
@@ -42,6 +43,13 @@ function integer(value: unknown) {
 function bool(value: unknown) {
   check(typeof value === "boolean");
   return value;
+}
+function tags(value: unknown) {
+  check(Array.isArray(value));
+  const labels = value.map(text);
+  check(labels.every(label => label && tagFromParam(label) === label));
+  check(new Set(labels.map(label => label.toLowerCase())).size === labels.length);
+  return labels;
 }
 function rows(value: unknown) {
   check(Array.isArray(value));
@@ -131,6 +139,7 @@ export function validateBackupManifest(value: unknown): NoteBackup {
     preview: text(n.preview),
     version: integer(n.version),
     is_pinned: bool(n.is_pinned),
+    ...(n.tags === undefined ? {} : { tags: tags(n.tags) }),
     background: background(n.background),
     ...times(n),
   }));

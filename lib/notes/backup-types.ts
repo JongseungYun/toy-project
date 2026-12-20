@@ -25,6 +25,7 @@ export interface BackupNote extends BackupTimes {
   preview: string;
   version: number;
   is_pinned: boolean;
+  tags?: string[];
   background: NoteBackground;
 }
 export interface BackupRevision {

@@ -9,7 +9,8 @@ import { imagePathsOf } from "@/lib/notes/background";
 import { signBackgroundUrls } from "@/lib/notes/background-actions";
 import { folderPath, listFolders, listAllFolders } from "@/lib/notes/folders";
 import { resolveLibraryView } from "@/lib/notes/library-view";
-import { listNotes } from "@/lib/notes/queries";
+import { listNotes, listNoteTags } from "@/lib/notes/queries";
+import { tagFromParam } from "@/lib/notes/tags";
 import { resolveSort } from "@/lib/notes/sort";
 import { getMessages } from "@/lib/i18n/server";
 import { FormatPicker } from "@/components/notes/format-picker";
@@ -37,24 +38,27 @@ export default async function LibraryPage({
     dir?: string;
     folder?: string;
     view?: string | string[];
+    tag?: string | string[];
   }>;
 }) {
   const { locale, t } = await getMessages();
   const params = await searchParams;
   const sort = resolveSort(params);
   const view = resolveLibraryView(params.view);
+  const tag = view === "all" ? tagFromParam(params.tag) : "";
   const folderId = view === "folder" ? (params.folder ?? null) : null;
 
   // 서로 기다릴 이유가 없는 조회들이다. 한꺼번에 보내고 함께 받는다.
-  const [name, pathResult, foldersResult, notesResult, allFoldersResult] =
+  const [name, pathResult, foldersResult, notesResult, allFoldersResult, tags] =
     await Promise.all([
       displayName(),
       folderPath(folderId, t.library.root),
       view === "folder"
         ? listFolders(folderId, sort)
         : Promise.resolve({ ok: true as const, data: [] }),
-      listNotes(sort, folderId, view),
+      listNotes(sort, folderId, view, tag),
       listAllFolders(),
+      listNoteTags(),
     ]);
   if (
     !pathResult.ok ||
@@ -86,6 +90,8 @@ export default async function LibraryPage({
       sort={sort}
       backgroundUrls={backgroundUrls}
       view={view}
+      tag={tag}
+      tags={tags}
       folderLabels={allFoldersResult.data}
     >
       <div className="flex min-h-0 flex-1 items-center justify-center p-6">
@@ -96,7 +102,7 @@ export default async function LibraryPage({
                 {here ? <FolderIcon /> : <PlusIcon />}
               </EmptyMedia>
               <EmptyTitle>
-                {view === "pinned"
+                {tag ? t.tags.empty : view === "pinned"
                   ? t.library.noPinned
                   : view === "all"
                     ? t.library.noNotes
@@ -105,7 +111,7 @@ export default async function LibraryPage({
                       : t.library.emptyTitle}
               </EmptyTitle>
               <EmptyDescription>
-                {view === "pinned" ? t.library.pinHint : t.library.emptyBody}
+                {tag ? t.tags.hint : view === "pinned" ? t.library.pinHint : t.library.emptyBody}
               </EmptyDescription>
             </EmptyHeader>
             <EmptyContent>

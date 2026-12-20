@@ -11,10 +11,11 @@ import type { NoteSummary } from "@/lib/notes/types";
 import { MoveFolderDialog } from "./move-folder-dialog";
 import { NoteListItem } from "./note-list-item";
 
-export function LibraryNoteList({ notes, folders, view, sort, locale, backgroundUrls, activeNoteId }: {
+export function LibraryNoteList({ notes, folders, view, tag, sort, locale, backgroundUrls, activeNoteId }: {
   notes: NoteSummary[];
   folders?: { id: string; label: string }[];
   view: LibraryView;
+  tag: string;
   sort: ResolvedSort;
   locale: string;
   backgroundUrls: Record<string, string>;
@@ -84,7 +85,7 @@ export function LibraryNoteList({ notes, folders, view, sort, locale, background
       {failed && <p role="alert" className="px-1 text-xs text-destructive">{t.folder.bulkMoveFailed}</p>}
       {notes.map(note => (
         <NoteListItem key={note.id} note={note} active={note.id === activeNoteId}
-          backgroundUrls={backgroundUrls} t={t} locale={locale} href={noteHref(note.id, view, sort)}
+          backgroundUrls={backgroundUrls} t={t} locale={locale} href={noteHref(note.id, view, sort, tag)}
           folderLabel={view === "folder" ? undefined : (note.folderId && labels.has(note.folderId)
             ? `${t.library.root} / ${labels.get(note.folderId)}` : t.library.root)}
           selection={selection ? { checked: selection.has(note.id), disabled: pending, toggle: () => toggle(note.id) } : undefined}

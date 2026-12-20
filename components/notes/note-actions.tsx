@@ -8,6 +8,7 @@ import type { NoteBackground } from "@/lib/notes/background";
 import { BackgroundPicker } from "@/components/notes/background-picker";
 import { ShareButton } from "@/components/notes/share-button";
 import { PinButton } from "@/components/notes/pin-button";
+import { NoteTags } from "@/components/notes/note-tags";
 import { useMessages } from "@/components/i18n-provider";
 import { MoveFolderDialog } from "@/components/notes/move-folder-dialog";
 import { Button } from "@/components/ui/button";
@@ -34,6 +35,8 @@ export function NoteActions({
   background,
   shareToken,
   pinned,
+  tags,
+  availableTags,
 }: {
   noteId: string;
   folderId: string | null;
@@ -42,6 +45,8 @@ export function NoteActions({
   /** 지금 공유 중이면 그 열쇠. 없으면 아직 링크를 열지 않은 노트다. */
   shareToken: string | null;
   pinned: boolean;
+  tags: string[];
+  availableTags: string[] | null;
 }) {
   const t = useMessages();
   const [moving, setMoving] = useState(false);
@@ -58,6 +63,7 @@ export function NoteActions({
   return (
     <>
       <PinButton noteId={noteId} pinned={pinned} />
+      <NoteTags noteId={noteId} tags={tags} available={availableTags} />
       <BackgroundPicker
         background={background}
         onChange={(next) => setNoteBackground(noteId, next)}

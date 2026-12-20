@@ -65,7 +65,16 @@ function rawFile(value: unknown, asset = image) {
   });
 }
 
+it("여러 태그를 백업하고 태그 없는 이전 파일도 그대로 읽는다", () => {
+  const copy = structuredClone(backup);
+  copy.notes[0].tags = ["프로젝트", "회의 기록"];
+  expect(decodeBackup(encodeBackup(copy, { [path]: image })).manifest).toEqual(copy);
+  expect(decodeBackup(rawFile(backup)).manifest.notes[0].tags).toBeUndefined();
+});
+
 it.each([
+  ["중복 태그", (copy: NoteBackup) => { copy.notes[0].tags = ["Work", "work"]; }],
+  ["빈 태그", (copy: NoteBackup) => { copy.notes[0].tags = [""]; }],
   [
     "빠진 폴더",
     (copy: NoteBackup) => {
