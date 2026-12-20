@@ -1,4 +1,4 @@
-import { webAddress } from "./web-address";
+import { linkAddress, linkedNoteId } from "./note-link";
 
 export function rangeElement(range?: Range | null) {
   const node = range?.startContainer;
@@ -46,7 +46,7 @@ export function toggleTask(item: HTMLElement) {
   item.dataset.task = item.dataset.task === "done" ? "open" : "done";
 }
 
-export function changeLink(editor: HTMLElement, address: string | null) {
+export function changeLink(editor: HTMLElement, address: string | null, label?: string) {
   const range = editorRange(editor);
   if (!range) return;
   const link = rangeElement(range)?.closest("a");
@@ -56,12 +56,15 @@ export function changeLink(editor: HTMLElement, address: string | null) {
     window.getSelection()!.addRange(range);
   }
   if (address === null) { document.execCommand("unlink"); return; }
-  const href = webAddress(address);
+  const href = linkAddress(address);
   if (!href) return;
   if (range.collapsed) {
     const anchor = document.createElement("a");
-    anchor.href = href;
-    anchor.textContent = address;
+    anchor.setAttribute("href", href);
+    anchor.textContent = label ?? address;
     document.execCommand("insertHTML", false, anchor.outerHTML);
-  } else document.execCommand("createLink", false, href);
+  } else {
+    document.execCommand("createLink", false, href);
+    if (linkedNoteId(href)) window.getSelection()?.collapseToEnd();
+  }
 }

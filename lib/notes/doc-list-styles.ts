@@ -8,6 +8,7 @@ export const DOC_LIST_STYLES = `
   .doc-list-markers li[data-task="done"]::before { content: "☑"; }
   .doc-list-markers[contenteditable] li[data-task]::before { cursor: pointer; }
   .doc-list-markers a[href] { text-decoration: underline; }
+  #note-body a[href^="/notes/"] { cursor: pointer; }
   .doc-list-markers { --note-bullet: initial; }
   .doc-list-markers ul {
     --note-bullet: disc;

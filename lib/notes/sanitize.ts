@@ -1,4 +1,5 @@
 import { backupHtml } from "./backup-html";
+import { linkedNoteId } from "./note-link";
 
 // 공유 링크로 보여줄 일반 문서의 본문 손질.
 //
@@ -27,6 +28,11 @@ const DANGEROUS_URL =
  * 함께 지운다.
  */
 export function sanitizeHtml(html: string): string {
+  // 공유 화면에서 내부 링크의 문구는 남기되 다른 노트로 이동시키지 않는다.
+  html = html.replace(/<a\b[^>]*>/gi, tag =>
+    tag.replace(/\s+href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i,
+      (attr, double, single, bare) => linkedNoteId(double ?? single ?? bare) ? "" : attr),
+  );
   // 파일 복원과 같은 HTML 허용 목록으로 본문 이미지와 글 서식을 함께 읽는다.
   if (/<img\b[^>]*\bsrc=["']data:image\/webp;base64,/i.test(html)) return backupHtml(html);
   let safe = html;

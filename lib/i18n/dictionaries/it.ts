@@ -84,6 +84,13 @@ export const it: Messages = {
     failedBody: "Controlla la connessione e riprova.",
     close: "Torna alla raccolta",
   },
+  noteLinks: {
+    web: "Indirizzo web",
+    find: "Cerca per titolo o cartella",
+    empty: "Nessun’altra nota da collegare.",
+    noMatch: "Nessuna nota corrispondente.",
+    unavailable: "Impossibile aprire la nota collegata. Potrebbe essere nel cestino o potresti non avere accesso.",
+  },
   tags: {
     edit: "Tag della nota",
     name: "Nome del tag",

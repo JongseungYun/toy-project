@@ -84,6 +84,13 @@ export const es: Messages = {
     failedBody: "Comprueba la conexión e inténtalo de nuevo.",
     close: "Volver a la biblioteca",
   },
+  noteLinks: {
+    web: "Dirección web",
+    find: "Buscar por título o carpeta",
+    empty: "No hay otras notas para enlazar.",
+    noMatch: "No hay notas que coincidan.",
+    unavailable: "No se puede abrir la nota enlazada. Puede estar en la papelera o puede que no tengas acceso.",
+  },
   tags: {
     edit: "Etiquetas de la nota",
     name: "Nombre de etiqueta",

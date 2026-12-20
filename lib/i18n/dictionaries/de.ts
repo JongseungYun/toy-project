@@ -84,6 +84,13 @@ export const de: Messages = {
     failedBody: "Verbindung prüfen und erneut versuchen.",
     close: "Zur Sammlung",
   },
+  noteLinks: {
+    web: "Webadresse",
+    find: "Nach Titel oder Ordner suchen",
+    empty: "Keine weiteren Notizen zum Verlinken.",
+    noMatch: "Keine passenden Notizen.",
+    unavailable: "Die verlinkte Notiz lässt sich nicht öffnen. Sie ist möglicherweise im Papierkorb oder dir fehlt der Zugriff.",
+  },
   tags: {
     edit: "Notiz-Tags",
     name: "Tag-Name",

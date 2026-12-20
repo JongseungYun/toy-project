@@ -84,6 +84,13 @@ export const ko: Messages = {
     failedBody: "연결을 확인하고 다시 시도해 주세요.",
     close: "보관함으로",
   },
+  noteLinks: {
+    web: "웹 주소",
+    find: "제목 또는 폴더로 찾기",
+    empty: "연결할 다른 노트가 없어요.",
+    noMatch: "일치하는 노트가 없어요.",
+    unavailable: "연결된 노트를 열 수 없어요. 휴지통에 있거나 접근 권한이 없을 수 있어요.",
+  },
   tags: {
     edit: "노트 태그",
     name: "태그 이름",

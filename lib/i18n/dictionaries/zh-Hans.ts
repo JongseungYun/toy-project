@@ -84,6 +84,13 @@ export const zhHans: Messages = {
     failedBody: "请检查连接后重试。",
     close: "返回笔记库",
   },
+  noteLinks: {
+    web: "网址",
+    find: "按标题或文件夹查找",
+    empty: "暂无其他可链接的笔记。",
+    noMatch: "没有匹配的笔记。",
+    unavailable: "无法打开链接的笔记。笔记可能已移至回收站，或你没有访问权限。",
+  },
   tags: {
     edit: "笔记标签",
     name: "标签名称",

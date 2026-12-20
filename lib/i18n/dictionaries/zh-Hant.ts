@@ -84,6 +84,13 @@ export const zhHant: Messages = {
     failedBody: "請檢查連線後重試。",
     close: "返回筆記庫",
   },
+  noteLinks: {
+    web: "網址",
+    find: "依標題或資料夾尋找",
+    empty: "沒有其他可連結的筆記。",
+    noMatch: "沒有符合的筆記。",
+    unavailable: "無法開啟連結的筆記。筆記可能已移至垃圾桶，或你沒有存取權限。",
+  },
   tags: {
     edit: "筆記標籤",
     name: "標籤名稱",

@@ -1,4 +1,5 @@
 import { firstTextOf, parseCanvasElements } from "@/lib/notes/canvas";
+import { linkedNoteId } from "./note-link";
 import type { Messages } from "@/lib/i18n/messages";
 import type { NoteFormat } from "@/lib/notes/types";
 
@@ -52,11 +53,13 @@ export function previewFromHtml(html: string): string {
 }
 
 /**
- * Markdown 노트의 미리보기는 원문 그대로다. 목록의 작은 썸네일에서
- * `#`와 `-` 같은 기호가 보이는 편이 어떤 형식인지 알아보기 쉽다.
+ * Markdown 기호는 남기되 내부 링크의 긴 주소가 제목·미리보기를 차지하지 않게 한다.
  */
 export function previewFromMarkdown(source: string): string {
-  return tidy(source);
+  const preview = source.replace(/\[((?:\\.|[^\\\[\]\n])*)\]\((\/notes\/[\da-f-]+)\)/gi,
+    (raw, label: string, href: string) => linkedNoteId(href) ? label.replace(/\\(.)/g, "$1") : raw,
+  );
+  return tidy(preview);
 }
 
 // Markdown 첫 줄에 붙는 기호. 제목 자리에는 글만 남긴다.

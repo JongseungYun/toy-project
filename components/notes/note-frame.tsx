@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type MouseEvent, type ReactNode } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { ArrowLeftIcon, WarningIcon } from "@phosphor-icons/react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { ArrowLeftIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
+import { linkedNoteId, noteHref } from "@/lib/notes/note-link";
+import { canOpenNoteLink } from "@/lib/notes/note-link-actions";
 import { formatUpdatedAt, untitledTitle } from "@/lib/notes/display";
 import type { NoteFormat } from "@/lib/notes/types";
 import { Button } from "@/components/ui/button";
@@ -180,6 +182,48 @@ export function NoteFrame({
   const params = useSearchParams();
   const query = params.get("q");
   const { button: findButton, bar: findBar, content: findContent } = useNoteFind(query);
+  const router = useRouter();
+  const [destination, setDestination] = useState<string | null>(null);
+  const [linkError, setLinkError] = useState("");
+  const needsAttention =
+    status === "error" ||
+    status === "offline" ||
+    status === "conflict" ||
+    status === "unprotected";
+
+  // 저장 실패를 해결한 뒤 사용자의 요청 없이 뒤늦게 이동하지 않는다.
+  if (destination && needsAttention) setDestination(null);
+  useEffect(() => {
+    if (!destination || status !== "saved") return;
+    let active = true;
+    canOpenNoteLink(destination).catch(() => null).then(allowed => {
+      if (!active) return;
+      setDestination(null);
+      if (allowed) router.push(destination);
+      else setLinkError(allowed === null ? t.library.readErrorTitle : t.noteLinks.unavailable);
+    });
+    return () => { active = false; };
+  }, [destination, router, status, t]);
+
+  function followLink(event: MouseEvent<HTMLDivElement>) {
+    if (event.defaultPrevented || !(event.target instanceof Element)) return;
+    const anchor = event.target.closest("#note-body a[href], #note-viewer a[href]");
+    const id = linkedNoteId(anchor?.getAttribute("href"));
+    if (!id || event.altKey) return;
+    if (event.ctrlKey || event.metaKey || event.shiftKey) {
+      if (anchor?.closest("[contenteditable]")) {
+        event.preventDefault();
+        window.open(noteHref(id), "_blank", "noopener");
+      }
+      return;
+    }
+    event.preventDefault();
+    if (id === noteId || !window.getSelection()?.isCollapsed) return;
+    setLinkError("");
+    if (status === "conflict" || status === "offline") return;
+    if (status !== "saved" && status !== "saving") onRetry();
+    setDestination(noteHref(id));
+  }
   const compose = params.get("compose") === "1";
   useEffect(() => {
     if (!compose) return;
@@ -205,11 +249,6 @@ export function NoteFrame({
           null,
           params.get("tag") ?? "",
         );
-  const needsAttention =
-    status === "error" ||
-    status === "offline" ||
-    status === "conflict" ||
-    status === "unprotected";
 
   return (
     <>
@@ -262,6 +301,7 @@ export function NoteFrame({
             className="ml-auto flex min-w-0 max-w-full shrink-0 flex-wrap items-center justify-end gap-1"
             data-testid="note-actions"
           >
+            {destination && <Spinner aria-label={t.library.readRetrying} />}
             {findButton}
             <NoteRevisionButton noteId={noteId} format={format} canRestore={status === "saved"} restore={onRestoreRevision} />
             {actions}
@@ -284,8 +324,14 @@ export function NoteFrame({
         </div>
       )}
 
+      {linkError && (
+        <div role="alert" className="flex items-center justify-between gap-2 border-b bg-muted px-3 py-1 text-sm">
+          {linkError}
+          <Button size="icon-sm" variant="ghost" aria-label={t.revisions.close} onClick={() => setLinkError("")}><XIcon /></Button>
+        </div>
+      )}
       {findBar}
-      <div className="contents" ref={findContent}>
+      <div className="contents" ref={findContent} onClick={followLink}>
         {children}
       </div>
     </>

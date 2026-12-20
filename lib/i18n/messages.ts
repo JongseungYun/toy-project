@@ -81,6 +81,13 @@ export interface Messages {
     failedBody: string;
     close: string;
   };
+  noteLinks: {
+    web: string;
+    find: string;
+    empty: string;
+    noMatch: string;
+    unavailable: string;
+  };
   tags: {
     edit: string;
     name: string;

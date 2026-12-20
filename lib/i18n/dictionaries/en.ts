@@ -84,6 +84,13 @@ export const en: Messages = {
     failedBody: "Check your connection and try again.",
     close: "Back to library",
   },
+  noteLinks: {
+    web: "Web address",
+    find: "Find by title or folder",
+    empty: "No other notes to link to.",
+    noMatch: "No matching notes.",
+    unavailable: "Can’t open this note. It may be in the trash or you may not have access.",
+  },
   tags: {
     edit: "Note tags",
     name: "Tag name",

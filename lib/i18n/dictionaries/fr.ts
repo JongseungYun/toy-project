@@ -84,6 +84,13 @@ export const fr: Messages = {
     failedBody: "Vérifiez la connexion et réessayez.",
     close: "Retour à la bibliothèque",
   },
+  noteLinks: {
+    web: "Adresse web",
+    find: "Rechercher par titre ou dossier",
+    empty: "Aucune autre note à lier.",
+    noMatch: "Aucune note correspondante.",
+    unavailable: "Impossible d’ouvrir la note liée. Elle est peut-être dans la corbeille ou vous n’y avez pas accès.",
+  },
   tags: {
     edit: "Étiquettes de la note",
     name: "Nom de l’étiquette",

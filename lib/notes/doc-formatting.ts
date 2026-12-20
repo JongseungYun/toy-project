@@ -1,5 +1,5 @@
 import { FONT_OPTIONS, SIZE_OPTIONS } from "@/lib/notes/rich-text";
-import { webAddress } from "@/lib/notes/web-address";
+import { linkAddress } from "./note-link";
 import { isNoteImage, noteImageHtml } from "./doc-image";
 
 const BLOCKS = new Set(["P", "DIV", "UL", "OL", "LI", "TABLE", "THEAD", "TBODY", "TFOOT", "TR", "TH", "TD"]);
@@ -60,7 +60,7 @@ export function normalizeDocHtml(html: string, clearFormatting = false): string 
     const block = BLOCKS.has(node.tagName) || /^(H[1-6]|PRE|BLOCKQUOTE|SECTION|ARTICLE|TR)$/.test(node.tagName);
     const keepTag = BLOCKS.has(node.tagName) || (!clearFormatting && /^H[1-6]$/.test(node.tagName));
     const tag = keepTag ? node.tagName.toLowerCase() : block ? "div" : "span";
-    const href = node.tagName === "A" ? webAddress(node.getAttribute("href") ?? "") : null;
+    const href = node.tagName === "A" ? linkAddress(node.getAttribute("href") ?? "") : null;
     const target = href ? document.createElement("a") : block || (!clearFormatting && INLINE.has(node.tagName))
       ? document.createElement(block ? tag : node.tagName.toLowerCase())
       : parent;

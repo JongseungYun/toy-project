@@ -388,7 +388,7 @@ export function FormatBar({
           active={inTask}
           onRun={() => run(() => { if (editorRef.current) toggleChecklist(editorRef.current); })} />
         <DocLinkButton read={() => rangeElement(picked.current)?.closest("a")?.getAttribute("href") ?? null}
-          apply={address => run(() => { if (editorRef.current) changeLink(editorRef.current, address); })} />
+          apply={(address, label) => run(() => { if (editorRef.current) changeLink(editorRef.current, address, label); })} />
         <TableButton
           inTable={inTable}
           readSize={() => {

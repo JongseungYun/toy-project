@@ -6,6 +6,7 @@ import {
   parseCanvasElements,
 } from "@/lib/notes/canvas";
 import { sanitizeHtml } from "@/lib/notes/sanitize";
+import { linkedNoteId } from "@/lib/notes/note-link";
 import { normalizeTableHeaderHtml } from "@/lib/notes/doc-table-background";
 import type {
   DocContent,
@@ -60,7 +61,11 @@ export function NoteReader({
         style={surface}
         className="prose-md p-5 text-sm sm:p-8"
       >
-        <Markdown remarkPlugins={[remarkGfm]}>
+        <Markdown remarkPlugins={[remarkGfm]} components={{
+          a: ({ href, children, title }) => linkedNoteId(href)
+            ? <>{children}</>
+            : <a href={href} title={title}>{children}</a>,
+        }}>
           {(content as MarkdownContent).source ?? ""}
         </Markdown>
       </div>

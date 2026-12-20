@@ -84,6 +84,13 @@ export const ja: Messages = {
     failedBody: "接続を確認して、もう一度お試しください。",
     close: "保管庫へ",
   },
+  noteLinks: {
+    web: "ウェブアドレス",
+    find: "タイトルまたはフォルダーで検索",
+    empty: "リンクできる他のノートがありません。",
+    noMatch: "一致するノートがありません。",
+    unavailable: "リンク先のノートを開けません。ごみ箱にあるか、アクセス権がない可能性があります。",
+  },
   tags: {
     edit: "ノートのタグ",
     name: "タグ名",
