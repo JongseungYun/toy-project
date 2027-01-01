@@ -8,6 +8,7 @@ import { applyCommand } from "@/lib/notes/rich-text";
 import type { DocContent, Note, NoteContent } from "@/lib/notes/types";
 import { FormatBar } from "@/components/notes/format-bar";
 import { NoteFrame } from "@/components/notes/note-frame";
+import { NoteBacklinks } from "@/components/notes/note-backlinks";
 import { ExportButton } from "@/components/notes/export-button";
 import { PrintNoteButton } from "@/components/notes/print-note-button";
 import { NoteOutline } from "@/components/notes/note-outline";
@@ -233,6 +234,7 @@ export function DocEditor({
         </div>
       </div>
 
+      <NoteBacklinks note={note} />
       {imageError && <p role="alert" className="px-3 py-1 text-sm text-destructive">{t.formatBar[imageError]}</p>}
       <input hidden ref={fileRef} type="file" accept={IMAGE_TYPES.join(",")} onChange={event => {
         const file = event.target.files?.[0];

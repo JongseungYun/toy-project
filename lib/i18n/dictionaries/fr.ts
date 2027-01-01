@@ -85,6 +85,8 @@ export const fr: Messages = {
     close: "Retour à la bibliothèque",
   },
   noteLinks: {
+    backlinks: "Notes qui pointent ici",
+    backlinksFailed: "Impossible de charger les liens entrants.",
     web: "Adresse web",
     find: "Rechercher par titre ou dossier",
     empty: "Aucune autre note à lier.",

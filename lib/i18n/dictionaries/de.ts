@@ -85,6 +85,8 @@ export const de: Messages = {
     close: "Zur Sammlung",
   },
   noteLinks: {
+    backlinks: "Verweise auf diese Notiz",
+    backlinksFailed: "Die Verweise konnten nicht geladen werden.",
     web: "Webadresse",
     find: "Nach Titel oder Ordner suchen",
     empty: "Keine weiteren Notizen zum Verlinken.",

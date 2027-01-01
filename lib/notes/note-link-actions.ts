@@ -5,12 +5,12 @@ import { createClient, currentUser } from "@/lib/supabase/server";
 import { displayTitle } from "./display";
 import { listAllFolders } from "./folders";
 import { linkedNoteId } from "./note-link";
-import { listNotes } from "./queries";
+import { listBacklinkSources, listNotes } from "./queries";
 import { resolveSort } from "./sort";
 
-export async function listLinkTargets(currentId: string) {
+async function describeNotes(currentId: string, result: ReturnType<typeof listBacklinkSources>) {
   const [notes, folders, { t }] = await Promise.all([
-    listNotes(resolveSort({}), null, "all"),
+    result,
     listAllFolders(),
     getMessages(),
   ]);
@@ -22,6 +22,14 @@ export async function listLinkTargets(currentId: string) {
     format: note.format,
     folder: paths.get(note.folderId ?? "") ?? t.library.root,
   }));
+}
+
+export async function listLinkTargets(currentId: string) {
+  return describeNotes(currentId, listNotes(resolveSort({}), null, "all"));
+}
+
+export async function listBacklinks(currentId: string) {
+  return describeNotes(currentId, listBacklinkSources(currentId));
 }
 
 // 삭제·휴지통·다른 계정의 노트를 구분하지 않고, 본문은 이동한 뒤에만 읽는다.

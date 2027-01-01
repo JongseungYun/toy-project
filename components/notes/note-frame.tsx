@@ -207,7 +207,7 @@ export function NoteFrame({
 
   function followLink(event: MouseEvent<HTMLDivElement>) {
     if (event.defaultPrevented || !(event.target instanceof Element)) return;
-    const anchor = event.target.closest("#note-body a[href], #note-viewer a[href]");
+    const anchor = event.target.closest("#note-body a[href], #note-viewer a[href], a[data-backlink]");
     const id = linkedNoteId(anchor?.getAttribute("href"));
     if (!id || event.altKey) return;
     if (event.ctrlKey || event.metaKey || event.shiftKey) {
@@ -218,7 +218,7 @@ export function NoteFrame({
       return;
     }
     event.preventDefault();
-    if (id === noteId || !window.getSelection()?.isCollapsed) return;
+    if (id === noteId || (!anchor?.hasAttribute("data-backlink") && !window.getSelection()?.isCollapsed)) return;
     setLinkError("");
     if (status === "conflict" || status === "offline") return;
     if (status !== "saved" && status !== "saving") onRetry();

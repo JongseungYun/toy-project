@@ -85,6 +85,8 @@ export const es: Messages = {
     close: "Volver a la biblioteca",
   },
   noteLinks: {
+    backlinks: "Notas que enlazan aquí",
+    backlinksFailed: "No se pudieron cargar los enlaces entrantes.",
     web: "Dirección web",
     find: "Buscar por título o carpeta",
     empty: "No hay otras notas para enlazar.",

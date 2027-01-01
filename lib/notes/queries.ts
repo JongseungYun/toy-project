@@ -19,6 +19,8 @@ import {
 import { searchableText } from "@/lib/notes/search-text";
 import type { LibraryView } from "@/lib/notes/library-view";
 import { hasTag } from "./tags";
+import { linksToNote } from "./backlinks";
+import { linkedNoteId, noteHref } from "./note-link";
 
 interface NoteRow {
   id: string;
@@ -116,6 +118,38 @@ export async function listNotes(
     notes.push(...data.filter(row => !tag || hasTag(row.tags ?? [], tag)).map(toSummary));
     if (data.length < pageSize) return { ok: true, data: notes };
     offset += pageSize;
+  }
+}
+
+export async function listBacklinkSources(
+  noteId: string,
+): Promise<ReadResult<Pick<NoteSummary, "id" | "format" | "title" | "preview" | "folderId">[]>> {
+  const target = linkedNoteId(noteHref(noteId));
+  const user = await currentUser();
+  if (!target || !user) return { ok: false };
+
+  const supabase = await createClient();
+  const sources = [];
+  const pageSize = 100;
+  // 원문에 대상 UUID가 있는 후보만 읽고, 실제 링크 여부는 형식별 파서로 확인한다.
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await supabase.from("notes")
+      .select("id, format, title, preview, folder_id, content")
+      .eq("owner_id", user.id)
+      .is("deleted_at", null)
+      .neq("id", target)
+      .in("format", ["doc", "markdown"])
+      .or(`content->>html.ilike.*${target}*,content->>source.ilike.*${target}*`)
+      .order("updated_at", { ascending: false })
+      .order("id", { ascending: true })
+      .range(offset, offset + pageSize - 1)
+      .overrideTypes<Pick<NoteRow, "id" | "format" | "title" | "preview" | "folder_id" | "content">[], { merge: false }>();
+    if (error || !data) return { ok: false };
+    for (const row of data) {
+      if (!linksToNote(row.format, row.content ?? {}, target)) continue;
+      sources.push({ id: row.id, format: row.format, title: row.title, preview: row.preview, folderId: row.folder_id });
+    }
+    if (data.length < pageSize) return { ok: true, data: sources };
   }
 }
 

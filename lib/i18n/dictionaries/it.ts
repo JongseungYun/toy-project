@@ -85,6 +85,8 @@ export const it: Messages = {
     close: "Torna alla raccolta",
   },
   noteLinks: {
+    backlinks: "Note che rimandano qui",
+    backlinksFailed: "Impossibile caricare i collegamenti in entrata.",
     web: "Indirizzo web",
     find: "Cerca per titolo o cartella",
     empty: "Nessun’altra nota da collegare.",

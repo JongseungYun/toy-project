@@ -55,6 +55,7 @@ test("일반 문서에서 폴더로 찾아 선택한 글에 연결하고, 바로
   await expect(anchor).toHaveText("참고 자료");
   await anchor.click();
   await expect(page).toHaveURL(target, { timeout: 20000 });
+  await expect(page.getByTestId("note-backlinks").getByRole("link")).toContainText("참고 자료", { timeout: 15000 });
   await title.fill("변경된 일정");
   await saved(page);
   await page.goBack();
@@ -83,6 +84,7 @@ test("Markdown에 그림판 제목을 삽입하고 뷰어로 이동하며 휴지
   const link = page.getByTestId("md-viewer").getByRole("link", { name: "도면 [초안]" });
   await link.click();
   await expect(page).toHaveURL(target, { timeout: 20000 });
+  await expect(page.getByTestId("note-backlinks").getByRole("link")).toHaveAttribute("href", origin, { timeout: 15000 });
   await button(page, "휴지통으로 보내기").click();
   await page.getByRole("alertdialog").getByRole("button", { name: "휴지통으로 보내기" }).click();
   await page.waitForURL("/");
@@ -109,6 +111,7 @@ test.describe("좁은 화면", () => {
     const target = new URL(page.url()).pathname;
     await page.goto("/");
     await createDocNote(page);
+    const origin = new URL(page.url()).pathname;
     const body = page.getByTestId("note-body");
     await body.tap();
     await button(page, "더보기").tap();
@@ -117,5 +120,15 @@ test.describe("좁은 화면", () => {
     await expect(anchor).toHaveText("여행 계획");
     await anchor.tap();
     await expect(page).toHaveURL(target, { timeout: 20000 });
+    const panel = page.getByRole("navigation", { name: "이 노트를 참조하는 노트" });
+    const toggle = panel.getByRole("button");
+    await expect(toggle).toContainText("(1)", { timeout: 15000 });
+    await toggle.tap();
+    await expect(panel.getByRole("link")).toHaveCount(0);
+    await toggle.tap();
+    await expect(panel.getByRole("link")).toBeVisible();
+    expect(await panel.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
+    await panel.getByRole("link").tap();
+    await expect(page).toHaveURL(origin, { timeout: 20000 });
   });
 });

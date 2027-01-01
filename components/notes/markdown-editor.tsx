@@ -11,6 +11,7 @@ import { previewFromMarkdown } from "@/lib/notes/display";
 import { markdownListEdit } from "@/lib/notes/markdown-list";
 import type { MarkdownContent, Note, NoteContent } from "@/lib/notes/types";
 import { NoteFrame } from "@/components/notes/note-frame";
+import { NoteBacklinks } from "@/components/notes/note-backlinks";
 import { MarkdownLinkButton } from "@/components/notes/markdown-link-button";
 import { ExportButton } from "@/components/notes/export-button";
 import { PrintNoteButton } from "@/components/notes/print-note-button";
@@ -228,6 +229,7 @@ export function MarkdownEditor({
           </>
         )}
       </ResizablePanelGroup>
+      <NoteBacklinks note={note} />
     </NoteFrame>
   );
 }

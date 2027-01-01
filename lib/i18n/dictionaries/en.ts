@@ -85,6 +85,8 @@ export const en: Messages = {
     close: "Back to library",
   },
   noteLinks: {
+    backlinks: "Notes linking here",
+    backlinksFailed: "Couldn’t load backlinks.",
     web: "Web address",
     find: "Find by title or folder",
     empty: "No other notes to link to.",

@@ -85,6 +85,8 @@ export const zhHant: Messages = {
     close: "返回筆記庫",
   },
   noteLinks: {
+    backlinks: "引用此筆記的筆記",
+    backlinksFailed: "無法載入反向連結。",
     web: "網址",
     find: "依標題或資料夾尋找",
     empty: "沒有其他可連結的筆記。",

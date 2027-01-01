@@ -1,10 +1,6 @@
 import type { Root, RootContent } from "mdast";
-import { unified } from "unified";
-import remarkParse from "remark-parse";
-import remarkGfm from "remark-gfm";
+import { parseMarkdown } from "./markdown-tree";
 import { matchRanges } from "./search";
-
-const parser = unified().use(remarkParse).use(remarkGfm);
 
 // 보관함에서 읽은 표시 문구를 뷰어가 꺼진 노트의 원문 위치에도 연결한다.
 export function markdownSearchText(
@@ -34,7 +30,7 @@ export function markdownSearchText(
       text += value;
     }
   }
-  visit(parser.parse(source));
+  visit(parseMarkdown(source));
   return text;
 }
 

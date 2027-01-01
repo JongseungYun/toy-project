@@ -85,6 +85,8 @@ export const ja: Messages = {
     close: "保管庫へ",
   },
   noteLinks: {
+    backlinks: "このノートへのリンク元",
+    backlinksFailed: "リンク元を読み込めませんでした。",
     web: "ウェブアドレス",
     find: "タイトルまたはフォルダーで検索",
     empty: "リンクできる他のノートがありません。",

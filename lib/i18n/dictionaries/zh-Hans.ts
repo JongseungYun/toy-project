@@ -85,6 +85,8 @@ export const zhHans: Messages = {
     close: "返回笔记库",
   },
   noteLinks: {
+    backlinks: "引用此笔记的笔记",
+    backlinksFailed: "无法加载反向链接。",
     web: "网址",
     find: "按标题或文件夹查找",
     empty: "暂无其他可链接的笔记。",

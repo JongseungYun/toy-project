@@ -85,6 +85,8 @@ export const ko: Messages = {
     close: "보관함으로",
   },
   noteLinks: {
+    backlinks: "이 노트를 참조하는 노트",
+    backlinksFailed: "참조 목록을 불러오지 못했어요.",
     web: "웹 주소",
     find: "제목 또는 폴더로 찾기",
     empty: "연결할 다른 노트가 없어요.",

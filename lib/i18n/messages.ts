@@ -82,6 +82,8 @@ export interface Messages {
     close: string;
   };
   noteLinks: {
+    backlinks: string;
+    backlinksFailed: string;
     web: string;
     find: string;
     empty: string;

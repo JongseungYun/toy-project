@@ -31,6 +31,7 @@ import type { CanvasContent, Note, NoteContent } from "@/lib/notes/types";
 import { CanvasShape } from "@/components/notes/canvas-figure";
 import { DrawBar } from "@/components/notes/draw-bar";
 import { NoteFrame } from "@/components/notes/note-frame";
+import { NoteBacklinks } from "@/components/notes/note-backlinks";
 import { ExportButton } from "@/components/notes/export-button";
 import { PrintNoteButton } from "@/components/notes/print-note-button";
 import { CopySketchButton } from "@/components/notes/copy-sketch-button";
@@ -696,6 +697,7 @@ export function CanvasEditor({
           </div>
         </div>
 
+        <NoteBacklinks note={note} />
         <DrawBar
           tool={tool}
           onToolChange={(next) => { stopMoving(); setSelection(null); setTool(next); }}
