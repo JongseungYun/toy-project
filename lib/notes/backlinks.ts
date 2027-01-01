@@ -1,7 +1,6 @@
 import { fromHtml } from "hast-util-from-html";
 import type { RootContent as HtmlNode } from "hast";
-import type { RootContent as MarkdownNode } from "mdast";
-import { parseMarkdown } from "./markdown-tree";
+import { markdownLinks } from "./markdown-tree";
 import { linkedNoteId } from "./note-link";
 import type { NoteContent, NoteFormat } from "./types";
 
@@ -18,18 +17,7 @@ export function linksToNote(format: NoteFormat, content: NoteContent, target: st
     return fromHtml(content.html, { fragment: true }).children.some(matches);
   }
   if (format === "markdown" && "source" in content && typeof content.source === "string") {
-    const definitions = new Map<string, string>();
-    const references = new Set<string>();
-    function matches(node: MarkdownNode): boolean {
-      if (node.type === "link") return linkedNoteId(node.url) === target;
-      if (node.type === "linkReference") references.add(node.identifier);
-      if (node.type === "definition" && !definitions.has(node.identifier)) {
-        definitions.set(node.identifier, node.url);
-      }
-      return "children" in node && node.children.some(matches);
-    }
-    if (parseMarkdown(content.source).children.some(matches)) return true;
-    return [...references].some(key => linkedNoteId(definitions.get(key)) === target);
+    return markdownLinks(content.source).some(node => linkedNoteId(node.url) === target);
   }
   return false;
 }

@@ -93,12 +93,21 @@ test("R08: 다른 계정에 세 형식·중첩 폴더·이미지·휴지통·이
     });
     const copies = await targetRest.rows(`notes?id=neq.${kept.id}`);
     expect(copies).toHaveLength(5);
+    const copyId = (title: string) => copies.find((note: { title: string }) => note.title === title).id;
     for (const copy of copies) {
       const before = manifest.notes.find((note) => note.title === copy.title)!;
       expect(copy.id).not.toBe(before.id);
       expect(copy.share_token).toBeNull();
       expect(copy.version).toBe(before.version);
-      expect(copy.content).toEqual(before.content);
+      if (before.id === seeded.doc) {
+        expect(copy.content.html).toBe(seeded.html.replace(seeded.md, copyId("Markdown 현재")));
+      } else if (before.id === seeded.md) {
+        const source = (before.content as { source: string }).source;
+        expect(copy.content).toEqual({
+          source: source.replace(seeded.doc, copyId("원래 문서")).replace(seeded.trashed, copyId("휴지통 문서")),
+          viewer: false,
+        });
+      } else expect(copy.content).toEqual(before.content);
       expect(copy.is_pinned).toBe(before.is_pinned);
       expect(copy.tags).toEqual(before.tags);
       expect(copy.format).toBe(before.format);
@@ -144,6 +153,15 @@ test("R08: 다른 계정에 세 형식·중첩 폴더·이미지·휴지통·이
     await expect(
       targetPage.getByTestId("note-body").locator("strong"),
     ).toHaveCSS("color", "rgb(179, 18, 63)");
+    const mdId = copyId("Markdown 현재");
+    const [mdRevision] = await targetRest.rows(`note_revisions?note_id=eq.${mdId}`);
+    expect(mdRevision.content.source).toContain(`[문서](/notes/${doc.id})`);
+    await expect(targetPage.getByTestId("note-backlinks").getByRole("link"))
+      .toHaveAttribute("href", `/notes/${mdId}`);
+    await targetPage.getByTestId("note-body").locator("a").click();
+    await expect(targetPage).toHaveURL(`/notes/${mdId}`);
+    await targetPage.getByTestId("note-backlinks").getByRole("link").click();
+    await expect(targetPage).toHaveURL(`/notes/${doc.id}`);
     await targetPage
       .getByRole("button", { name: "수정 이력", exact: true })
       .click();
@@ -157,6 +175,8 @@ test("R08: 다른 계정에 세 형식·중첩 폴더·이미지·휴지통·이
       .getByRole("button", { name: "복원하기", exact: true })
       .click();
     await expect(targetPage.getByLabel("노트 제목")).toHaveValue("문서 이전");
+    await expect(targetPage.getByTestId("note-body").locator("a"))
+      .toHaveAttribute("href", `/notes/${copyId("그림 현재")}`);
     const retry = await targetPage.request.post(restoreUrl, {
       headers: { "Content-Type": "application/zip" },
       data: bytes,
@@ -247,7 +267,14 @@ test("R08: 다른 계정에 세 형식·중첩 폴더·이미지·휴지통·이
     await expect(targetPage.getByTestId("backup-success")).toBeVisible({
       timeout: 30_000,
     });
-    expect(await targetRest.rows("notes")).toHaveLength(11);
+    const allNotes = await targetRest.rows("notes");
+    expect(allNotes).toHaveLength(11);
+    const firstIds = new Set([kept.id, ...copies.map((note: { id: string }) => note.id)]);
+    const second = allNotes.filter((note: { id: string }) => !firstIds.has(note.id));
+    const secondDoc = second.find((note: { title: string }) => note.title === "원래 문서");
+    const secondMd = second.find((note: { title: string }) => note.title === "Markdown 현재");
+    expect(secondDoc.content.html).toBe(seeded.html.replace(seeded.md, secondMd.id));
+    expect(secondMd.content.source).toContain(`[문서](/notes/${secondDoc.id})`);
     expect(
       await targetPage
         .getByRole("button", { name: "복원 폴더 열기", exact: true })

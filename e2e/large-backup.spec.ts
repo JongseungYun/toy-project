@@ -14,6 +14,7 @@ test("8 MB 이상인 운영 형식 ZIP을 다운로드하고 원본과 같은 �
   const originals = [];
   const sha256 = (bytes: Buffer | Uint8Array) => createHash("sha256").update(bytes).digest("hex");
   const expected = new Map<string, string>();
+  const ids = [randomUUID(), randomUUID()];
   try {
     for (const index of [1, 2]) {
       // 이미 압축된 실제 PNG로 ZIP을 채워 압축 전후 크기가 크게 달라지지 않게 한다.
@@ -38,7 +39,8 @@ test("8 MB 이상인 운영 형식 ZIP을 다운로드하고 원본과 같은 �
       const title = `대용량 ZIP 검증 ${index}`;
       expected.set(title, sha256(bytes));
       const [note] = await rest.insert("notes", {
-        owner_id: account.id, title, format: "markdown", content: { source: "# " + title, viewer: true },
+        id: ids[index - 1], owner_id: account.id, title, format: "markdown",
+        content: { source: `# ${title}\n\n[다른 노트](/notes/${ids[2 - index]})`, viewer: true },
         is_pinned: true, background: { kind: "image", path },
       });
       originals.push(note);
@@ -76,7 +78,8 @@ test("8 MB 이상인 운영 형식 ZIP을 다운로드하고 원본과 같은 �
     expect(copies).toHaveLength(2);
     for (const copy of copies) {
       expect(copy.is_pinned).toBe(true);
-      expect(copy.content.source).toBe("# " + copy.title);
+      const other = copies.find((note: { id: string }) => note.id !== copy.id);
+      expect(copy.content.source).toBe(`# ${copy.title}\n\n[다른 노트](/notes/${other.id})`);
       const image = await request.get(`${storage}/authenticated/note-backgrounds/${copy.background.path}`, { headers: account.headers });
       expect(image.ok()).toBe(true);
       expect(sha256(await image.body())).toBe(expected.get(copy.title));

@@ -131,7 +131,7 @@ export async function seedBackup(
         folder_id: nested,
         format: "doc",
         title: "문서 이전",
-        content: { html: "<p>예전 본문</p>" },
+        content: { html: `<p>예전 본문 <a href="/notes/${canvas}">그림</a></p>` },
         background: { kind: "image", path: imagePath },
         is_pinned: true,
       },
@@ -140,7 +140,7 @@ export async function seedBackup(
         owner_id: account.id,
         format: "markdown",
         title: "Markdown 이전",
-        content: { source: "# 이전 원문", viewer: false },
+        content: { source: `# 이전 원문\n\n[문서](/notes/${doc})`, viewer: false },
       },
       {
         id: canvas,
@@ -178,7 +178,8 @@ export async function seedBackup(
     })),
   );
   const html =
-    '<p><strong style="color:#b3123f;font-size:22px">현재 본문</strong></p><ul><li>첫째<ul><li>둘째</li></ul></li></ul>';
+    '<p><strong style="color:#b3123f;font-size:22px">현재 본문</strong></p><ul><li>첫째<ul><li>둘째</li></ul></li></ul>' +
+    `<a href="/notes/${md}">회의록</a>`;
   const elements = [
     ...points,
     {
@@ -210,7 +211,7 @@ export async function seedBackup(
   });
   await rest.patch(`notes?id=eq.${md}`, {
     title: "Markdown 현재",
-    content: { source: "# 현재 원문\n\n- **굵은 목록**", viewer: false },
+    content: { source: `# 현재 원문\n\n- **굵은 목록**\n[문서](/notes/${doc}) [보관](/notes/${trashed})\n\n\`[예시](/notes/${doc})\``, viewer: false },
     preview: "현재 원문",
     version: 2,
   });

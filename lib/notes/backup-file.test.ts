@@ -4,6 +4,7 @@ import { zipSync, strToU8 } from "fflate";
 import type { NoteBackup } from "./backup-types";
 import type { DocContent } from "./types";
 import { decodeBackup, encodeBackup } from "./backup-file";
+import { prepareRestoreLinks } from "./backup-links";
 
 const id = "11111111-1111-4111-8111-111111111111";
 const date = "2026-11-01T00:00:00Z";
@@ -52,6 +53,44 @@ it("전용 백업 파일에서 한글 제목·서식과 배경 이미지 원본 
   const decoded = decodeBackup(encodeBackup(backup, { [path]: image }));
   expect(decoded.manifest).toEqual(backup);
   expect(decoded.images[path]).toEqual(image);
+  expect(prepareRestoreLinks(decoded.manifest)).toBe(decoded.manifest);
+});
+
+it("ZIP 원본은 유지하고 일반 문서·Markdown·수정 이력의 실제 내부 링크만 분리한다", () => {
+  const copy = structuredClone(backup);
+  const md = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const missing = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+  const external = `<a href="https://example.com/notes/${md}">외부</a>`;
+  const literal = `<code>&lt;a href=&quot;/notes/${md}&quot;&gt;</code>`;
+  const html = `<a style="color:red" href="/notes/${md}">/notes/${md}</a>${literal}${external}`;
+  const doc = copy.notes[0];
+  doc.version = 2;
+  doc.content = { html };
+  const untouched = [
+    `\`[예시](/notes/${id})\``,
+    `~~~md\n[예시](/notes/${id})\n~~~`,
+    `/notes/${id} [외부](https://example.com/notes/${id}) [없음](/notes/${missing})`,
+    `![이미지](/notes/${id})`,
+    `[사용안함]: /notes/${id}`,
+  ].join("\n\n");
+  const source = `${untouched}\n\n📝 [**/notes/${id}**](</notes/${id}> "/notes/${id}") [링크][ref]\n\n[ref]: /notes/${md.toUpperCase()}\n`;
+  copy.notes.push({ ...doc, id: md, format: "markdown", content: { source, viewer: false },
+    deleted_at: date, trash_root_id: md });
+  copy.revisions.push({ id: missing, note_id: md, format: "markdown", version: 1, kind: "initial",
+    title: "이전", saved_at: date, created_at: date, preview: "", content: { source: `[이전](/notes/${id})`, viewer: true } });
+  const { manifest } = decodeBackup(encodeBackup(copy, { [path]: image }));
+  const prepared = prepareRestoreLinks(manifest);
+  expect(prepared.version).toBe(2);
+  expect(prepared.notes[0].content).toEqual({
+    html: ['<a style="color:red" href="/notes/', md, `">/notes/${md}</a>${literal}${external}`],
+  });
+  expect(prepared.notes[1].content).toEqual({
+    source: [`${untouched}\n\n📝 [**/notes/${id}**](</notes/`, id, `> "/notes/${id}") [링크][ref]\n\n[ref]: /notes/`, md, "\n"],
+    viewer: false,
+  });
+  expect(prepared.revisions[0].content).toEqual({ source: ["[이전](/notes/", id, ")"], viewer: true });
+  expect(prepareRestoreLinks(manifest)).toEqual(prepared);
+  expect(manifest).toEqual(copy);
 });
 
 function rawFile(value: unknown, asset = image) {
