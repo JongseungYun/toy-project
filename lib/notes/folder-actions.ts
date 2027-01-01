@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient, currentUser } from "@/lib/supabase/server";
 import { getMessages } from "@/lib/i18n/server";
+import { PDF_BUCKET } from "./pdf";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
@@ -152,7 +153,8 @@ export async function restoreTrashed(rootId: string) {
 
 /** 영구 삭제. 돌이킬 수 없다. 화면에서 확인을 받은 뒤에만 부른다. */
 export async function purgeTrashed(rootId: string) {
-  const { supabase } = await ownerId();
+  const { supabase, userId } = await ownerId();
+  await removeTrashedPdfs(supabase, userId, rootId);
 
   // 폴더를 먼저 지우면 그 안의 노트가 on delete cascade로 함께 사라진다.
   const folders = await supabase.from("folders").delete().eq("trash_root_id", rootId);
@@ -167,6 +169,7 @@ export async function purgeTrashed(rootId: string) {
 /** 휴지통을 통째로 비운다. 돌이킬 수 없다. */
 export async function emptyTrash() {
   const { supabase, userId } = await ownerId();
+  await removeTrashedPdfs(supabase, userId);
 
   const folders = await supabase
     .from("folders")
@@ -183,4 +186,18 @@ export async function emptyTrash() {
     throw new Error("휴지통을 비우지 못했습니다.");
   }
   revalidatePath("/", "layout");
+}
+
+// 폴더를 지우기 전에 영구 삭제된 PDF 행의 경로만 돌려받는다.
+async function removeTrashedPdfs(db: Supabase, owner: string, rootId?: string) {
+  const query = db.from("notes").delete().eq("owner_id", owner)
+    .eq("format", "pdf").not("deleted_at", "is", null);
+  if (rootId) query.eq("trash_root_id", rootId);
+  const { data, error } = await query.select("content");
+  if (error) throw new Error("PDF를 삭제하지 못했습니다.");
+  const paths = data.map(row => row.content.path as string).filter(path => path.startsWith(`${owner}/`));
+  if (paths.length) {
+    const result = await db.storage.from(PDF_BUCKET).remove(paths);
+    if (result.error) throw new Error("PDF 원본을 삭제하지 못했습니다.");
+  }
 }

@@ -2,9 +2,10 @@ import type { CanvasElement } from "@/lib/notes/canvas";
 
 // 노트의 형식과 저장 모양. 데이터베이스의 public.notes와 짝을 이룬다.
 
-export const NOTE_FORMATS = ["doc", "markdown", "canvas"] as const;
+export const NOTE_FORMATS = ["doc", "markdown", "canvas", "pdf"] as const;
 
 export type NoteFormat = (typeof NOTE_FORMATS)[number];
+export type WritableFormat = Exclude<NoteFormat, "pdf">;
 
 export function isNoteFormat(value: unknown): value is NoteFormat {
   return NOTE_FORMATS.includes(value as NoteFormat);
@@ -26,7 +27,15 @@ export interface CanvasContent {
   elements: CanvasElement[];
 }
 
+export interface PdfContent {
+  path: string;
+  fileName: string;
+  pages: number;
+  size: number;
+}
+
 export type NoteContent =
+  | PdfContent
   | DocContent
   | MarkdownContent
   | CanvasContent

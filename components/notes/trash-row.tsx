@@ -3,6 +3,7 @@
 import { useTransition } from "react";
 import {
   FileTextIcon,
+  FilePdfIcon,
   FolderIcon,
   MarkdownLogoIcon,
   PencilSimpleIcon,
@@ -26,6 +27,7 @@ import {
 } from "@/components/ui/alert-dialog";
 
 const FORMAT_ICON = {
+  pdf: FilePdfIcon,
   doc: FileTextIcon,
   markdown: MarkdownLogoIcon,
   canvas: PencilSimpleIcon,

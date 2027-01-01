@@ -9,6 +9,8 @@ import {
 } from "./backup-types";
 import { validateBackupManifest } from "./backup-manifest";
 import { MAX_BYTES } from "./background";
+import { isPdfBytes, MAX_PDF_BYTES } from "./pdf";
+import type { PdfContent } from "./types";
 
 export { BackupError, MAX_BACKUP_BYTES } from "./backup-types";
 export const MAX_EXPANDED_BYTES = 128 * 1024 * 1024;
@@ -41,9 +43,26 @@ function requireValid(condition: unknown): asserts condition {
   if (!condition) throw new BackupError("invalid");
 }
 
+function verifyPdfs(manifest: NoteBackup, files: Record<string, Uint8Array>) {
+  const sizes = new Map(manifest.notes.filter(note => note.format === "pdf").map(note => {
+    const { path, size } = note.content as PdfContent;
+    return [path, size];
+  }));
+  const pdfs: Record<string, Uint8Array> = {};
+  for (const item of manifest.pdfs ?? []) {
+    const bytes = files[item.path];
+    requireValid(bytes && bytes.byteLength === sizes.get(item.path) && bytes.byteLength <= MAX_PDF_BYTES);
+    requireValid(isPdfBytes(bytes) && backupHash(bytes) === item.sha256);
+    pdfs[item.path] = bytes;
+  }
+  requireValid(Object.keys(pdfs).length === sizes.size);
+  return pdfs;
+}
+
 export function encodeBackup(
   manifest: NoteBackup,
   images: Record<string, Uint8Array>,
+  pdfs: Record<string, Uint8Array> = {},
 ): Uint8Array {
   const body = strToU8(JSON.stringify(manifest));
   const files: Zippable = {
@@ -57,16 +76,21 @@ export function encodeBackup(
     files[item.path] = [image, { level: 0 }];
     size += image.byteLength;
   }
+  for (const [path, bytes] of Object.entries(verifyPdfs(manifest, pdfs))) {
+    files[path] = [bytes, { level: 0 }];
+    size += bytes.byteLength;
+  }
   if (size > MAX_EXPANDED_BYTES) throw new BackupError("tooLarge");
   const result = zipSync(files, { level: 1 });
   if (result.byteLength > MAX_BACKUP_BYTES) throw new BackupError("tooLarge");
   return result;
 }
 
-/** ZIP을 디스크에 풀지 않는다. 전용 명세·이미지만 메모리에서 확인한다. */
+/** ZIP을 디스크에 풀지 않는다. 전용 명세·이미지·PDF만 메모리에서 확인한다. */
 export function decodeBackup(bytes: Uint8Array): {
   manifest: NoteBackup;
   images: Record<string, Uint8Array>;
+  pdfs: Record<string, Uint8Array>;
 } {
   if (bytes.byteLength > MAX_BACKUP_BYTES) throw new BackupError("tooLarge");
   try {
@@ -79,7 +103,8 @@ export function decodeBackup(bytes: Uint8Array): {
         requireValid(
           entry.name === "manifest.json" ||
             entry.name === "manifest.sha256" ||
-            imagePath.test(entry.name),
+            imagePath.test(entry.name) ||
+            (/^pdfs\/[0-9a-f-]{36}\.pdf$/i.test(entry.name) && entry.originalSize <= MAX_PDF_BYTES),
         );
         expanded += entry.originalSize;
         if (expanded > MAX_EXPANDED_BYTES) throw new BackupError("tooLarge");
@@ -110,8 +135,9 @@ export function decodeBackup(bytes: Uint8Array): {
       );
       images[item.path] = bytes;
     }
-    requireValid(Object.keys(files).length === manifest.images.length + 2);
-    return { manifest, images };
+    const pdfs = verifyPdfs(manifest, files);
+    requireValid(Object.keys(files).length === manifest.images.length + Object.keys(pdfs).length + 2);
+    return { manifest, images, pdfs };
   } catch (error) {
     throw error instanceof BackupError ? error : new BackupError("invalid");
   }
@@ -127,5 +153,6 @@ export function summarizeBackup(manifest: NoteBackup): BackupSummary {
     ).length,
     revisions: manifest.revisions.length,
     images: manifest.images.length,
+    ...(manifest.pdfs?.length ? { pdfs: manifest.pdfs.length } : {}),
   };
 }

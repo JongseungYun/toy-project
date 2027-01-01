@@ -1,0 +1,107 @@
+import { expect, test } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { signUpAndEnter } from "./support/account";
+import { backupAccount, backupRest, backupUrl } from "./support/backup";
+import { decodeBackup } from "../lib/notes/backup-file";
+
+test("비공개 PDF를 가져와 읽고 원본과 제목 이력을 ZIP에서 복원한다", async ({ page, request }, info) => {
+  test.setTimeout(180_000);
+  const generator = await page.context().newPage();
+  await generator.setContent(`<style>@page{margin:0} body{margin:0} h1{margin:0;padding:60px;color:white;background:#157459}
+    h1+h1{break-before:page;background:#993333}</style><h1>첫 페이지</h1><h1>다음 페이지</h1>`);
+  const buffer = await generator.pdf({ format: "A4", printBackground: true });
+  await generator.close();
+  const account = await backupAccount(request, await signUpAndEnter(page));
+  const rest = backupRest(request, account);
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await page.setViewportSize({ width: 360, height: 740 });
+  await button("새 노트 만들기").first().click();
+  await expect(button("PDF 가져오기")).toBeInViewport();
+  await page.screenshot({ path: info.outputPath("picker.png") });
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const input = page.getByLabel("PDF 가져오기", { exact: true });
+  const file = { name: "회의 자료.pdf", mimeType: "application/pdf", buffer };
+  await input.setInputFiles({ ...file, buffer: Buffer.alloc(20 * 1024 * 1024 + 1) });
+  await expect(page.getByRole("dialog").getByRole("alert")).toContainText("20");
+  await input.setInputFiles({ ...file, buffer: Buffer.from("%PDF-invalid") });
+  await expect(page.getByRole("dialog").getByRole("alert")).toContainText("PDF 파일", { timeout: 30000 });
+  await input.setInputFiles(file);
+  await expect(page).toHaveURL(/\/notes\//, { timeout: 30000 });
+  const title = page.getByLabel("노트 제목", { exact: true });
+  await expect(title).toHaveValue("회의 자료");
+  const pdf = page.getByTestId("pdf-page");
+  const color = () => pdf.evaluate((el: HTMLCanvasElement) => {
+    const [r, g, , a] = el.getContext("2d")!.getImageData(5, 5, 1, 1).data;
+    return a && r !== g ? (g > r ? "green" : "red") : "";
+  });
+  await expect.poll(color, { timeout: 20000 }).toBe("green");
+  await expect(button("이전 페이지")).toBeDisabled();
+  await page.screenshot({ path: info.outputPath("desktop.png") });
+  await button("다음 페이지").click();
+  await expect.poll(color).toBe("red");
+  await expect(button("다음 페이지")).toBeDisabled();
+  const number = page.getByLabel("페이지 번호", { exact: true });
+  await number.fill("1");
+  await number.press("Enter");
+  await expect.poll(color).toBe("green");
+  const width = () => pdf.evaluate(el => el.clientWidth);
+  const initialWidth = await width();
+  await button("확대").click();
+  await expect.poll(width).toBeGreaterThan(initialWidth);
+  await button("너비 맞춤").click();
+  await expect.poll(width).toBe(initialWidth);
+  await page.setViewportSize({ width: 360, height: 740 });
+  await expect.poll(width).toBeLessThanOrEqual(360);
+  await expect.poll(color).toBe("green");
+  await expect(button("너비 맞춤")).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await page.screenshot({ path: info.outputPath("mobile.png") });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await title.fill("자료 모음");
+  await expect.poll(async () => (await rest.rows("notes"))[0]?.title, { timeout: 15000 }).toBe("자료 모음");
+  const [original] = await rest.rows("notes");
+  const url = `${backupUrl()}/storage/v1/object/note-pdfs/${original.content.path}`;
+  expect((await request.get(url, { headers: { apikey: account.headers.apikey } })).ok()).toBe(false);
+  await page.reload();
+  await expect(title).toHaveValue("자료 모음");
+  await expect.poll(color).toBe("green");
+  const download = page.waitForEvent("download");
+  await button("원본 PDF 다운로드").click();
+  const originalFile = await download;
+  expect(originalFile.suggestedFilename()).toBe(file.name);
+  expect(readFileSync(await originalFile.path()).equals(buffer)).toBe(true);
+
+  const zip = await page.request.get("/api/backup");
+  expect(zip.ok()).toBe(true);
+  const bytes = await zip.body();
+  const { manifest, pdfs } = decodeBackup(bytes);
+  expect(JSON.stringify(manifest)).not.toContain(account.id);
+  expect(Buffer.from(pdfs[`pdfs/${original.id}.pdf`]).equals(buffer)).toBe(true);
+  expect(manifest.revisions[0].content).toEqual(manifest.notes[0].content);
+  const result = await page.request.post(`/api/backup/restore?requestId=${crypto.randomUUID()}&name=copy`, {
+    headers: { "Content-Type": "application/zip" }, data: bytes,
+  });
+  expect(result.ok(), await result.text()).toBe(true);
+  const [copy] = await rest.rows(`notes?id=neq.${original.id}`);
+  expect(copy.content.path).not.toBe(original.content.path);
+  await page.goto("/notes/" + copy.id);
+  await expect.poll(color).toBe("green");
+  async function trashCopy() {
+    await button("휴지통으로 보내기").click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "휴지통으로 보내기" }).click();
+    await expect.poll(async () => (await rest.rows(`notes?id=eq.${copy.id}`))[0].deleted_at).toBeTruthy();
+    await page.goto("/trash");
+  }
+  await trashCopy();
+  await page.getByTestId("trash-row").getByRole("button", { name: "되돌리기" }).click();
+  await expect(page.getByTestId("trash-row")).toHaveCount(0);
+  await page.goto("/notes/" + copy.id);
+  await expect.poll(color).toBe("green");
+  await trashCopy();
+  await page.getByTestId("trash-row").getByRole("button", { name: "영구 삭제" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "영구 삭제" }).click();
+  await expect(page.getByTestId("trash-row")).toHaveCount(0);
+  const copyUrl = `${backupUrl()}/storage/v1/object/note-pdfs/${copy.content.path}`;
+  expect((await request.get(copyUrl, { headers: account.headers })).ok()).toBe(false);
+  expect((await request.get(url, { headers: account.headers })).ok()).toBe(true);
+});

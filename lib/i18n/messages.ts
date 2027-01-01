@@ -139,7 +139,25 @@ export interface Messages {
     pickBody: string;
     backToList: string;
   };
+  pdf: {
+    importFile: string;
+    hint: string;
+    opening: string;
+    invalid: string;
+    locked: string;
+    tooLarge: string;
+    failed: string;
+    loadFailed: string;
+    previous: string;
+    next: string;
+    page: string;
+    zoomOut: string;
+    zoomIn: string;
+    fit: string;
+    download: string;
+  };
   format: {
+    pdf: string;
     quickCreate: string;
     doc: string;
     markdown: string;

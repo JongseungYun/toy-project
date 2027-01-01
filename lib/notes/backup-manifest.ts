@@ -10,6 +10,7 @@ import type {
 } from "./backup-types";
 import { backupHtml } from "./backup-html";
 import { tagFromParam } from "./tags";
+import { MAX_PDF_BYTES } from "./pdf";
 
 // 파일 입력의 구조 검증. 실행 코드의 손질은 backup-file에서 별도로 한다.
 function check(condition: unknown): asserts condition {
@@ -69,6 +70,12 @@ function times(row: Record<string, unknown>) {
 }
 function content(kind: NoteFormat, value: unknown): NoteContent {
   const row = record(value);
+  if (kind === "pdf") {
+    const fileName = text(row.fileName);
+    const size = integer(row.size);
+    check(/\.pdf$/i.test(fileName) && size <= MAX_PDF_BYTES);
+    return { path: text(row.path), fileName, size, pages: integer(row.pages) };
+  }
   if (kind === "doc")
     return { html: backupHtml(row.html === undefined ? "" : text(row.html)) };
   if (kind === "markdown")
@@ -165,6 +172,13 @@ export function validateBackupManifest(value: unknown): NoteBackup {
     );
     return { path: text(image.path), mime: image.mime, sha256: image.sha256 };
   });
+  const pdfs = rows(row.pdfs === undefined ? [] : row.pdfs).map((pdf) => {
+    const sha256 = text(pdf.sha256);
+    check(/^[0-9a-f]{64}$/.test(sha256));
+    return { path: text(pdf.path), sha256 };
+  });
+  const pdfKeys = new Set(pdfs.map(pdf => pdf.path));
+  check(pdfKeys.size === pdfs.length);
   const all = new Set([...folders, ...notes].map((item) => item.id));
   check(all.size === folders.length + notes.length);
   const byFolder = new Map(folders.map((f) => [f.id, f]));
@@ -187,12 +201,16 @@ export function validateBackupManifest(value: unknown): NoteBackup {
   const usedImages = new Set<string>();
   for (const note of notes) {
     check(!note.folder_id || byFolder.has(note.folder_id));
+    if (note.format === "pdf") {
+      const path = `pdfs/${note.id}.pdf`;
+      check("path" in note.content && note.content.path === path && pdfKeys.delete(path));
+    }
     if (note.background.kind === "image") {
       check(imageKeys.has(note.background.path));
       usedImages.add(note.background.path);
     }
   }
-  check(usedImages.size === images.length);
+  check(usedImages.size === images.length && !pdfKeys.size);
   const revisionIds = new Set<string>();
   const noteVersions = new Map<string, Set<number>>();
   for (const revision of revisions) {
@@ -204,6 +222,7 @@ export function validateBackupManifest(value: unknown): NoteBackup {
         note.format === revision.format &&
         revision.version < note.version,
     );
+    if (note.format === "pdf") check(JSON.stringify(revision.content) === JSON.stringify(note.content));
     const versions = noteVersions.get(note.id) ?? new Set<number>();
     check(!versions.has(revision.version));
     versions.add(revision.version);
@@ -218,5 +237,6 @@ export function validateBackupManifest(value: unknown): NoteBackup {
     notes,
     revisions,
     images,
+    ...(pdfs.length ? { pdfs } : {}),
   };
 }

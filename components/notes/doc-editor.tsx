@@ -122,7 +122,7 @@ export function DocEditor({
         <>
           <NoteOutline editor={editorRef} />
           <PrintNoteButton format={note.format} title={autosave.title} read={readDraft} />
-          <ExportButton format={note.format} title={autosave.title} read={readDraft} />
+          <ExportButton format="doc" title={autosave.title} read={readDraft} />
           {actions}
         </>
       }

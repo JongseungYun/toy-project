@@ -290,6 +290,10 @@ export function BackupCard() {
                     <dd>{summary[key]}</dd>
                   </div>
                 ))}
+                {!!summary.pdfs && <>
+                  <dt className="text-muted-foreground">PDF</dt>
+                  <dd>{summary.pdfs}</dd>
+                </>}
               </dl>
             )}
             <Alert>

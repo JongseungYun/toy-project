@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { FilePdfIcon } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 import {
   displayTitle,
@@ -91,7 +92,9 @@ export function NoteListItem({
         data-testid="note-thumb"
         className="flex size-14 flex-none overflow-hidden rounded-md border border-sidebar-border bg-card"
       >
-        {note.format === "canvas" ? (
+        {note.format === "pdf" ? (
+          <FilePdfIcon className="m-auto size-8 text-primary" />
+        ) : note.format === "canvas" ? (
           <CanvasThumb preview={note.preview} />
         ) : (
           <TextThumb title={title} preview={note.preview} />

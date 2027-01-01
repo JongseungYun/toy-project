@@ -21,6 +21,7 @@ import { DocEditor } from "@/components/notes/doc-editor";
 import { LibraryShell } from "@/components/notes/library-shell";
 import { MarkdownEditor } from "@/components/notes/markdown-editor";
 import { NoteActions } from "@/components/notes/note-actions";
+import { PdfViewer } from "@/components/notes/pdf-viewer";
 import { ReadFailure } from "@/components/notes/read-failure";
 
 export async function generateMetadata({
@@ -120,6 +121,7 @@ export default async function NotePage({
 
   const actions = (
     <NoteActions
+      pdf={note.format === "pdf"}
       noteId={note.id}
       folderId={folderId}
       folders={allFolders}
@@ -158,6 +160,7 @@ export default async function NotePage({
           : undefined
       }
     >
+      {note.format === "pdf" && <PdfViewer key={note.id} note={note} actions={actions} />}
       {note.format === "markdown" && (
         <MarkdownEditor
           key={note.id}

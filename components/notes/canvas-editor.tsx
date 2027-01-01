@@ -571,7 +571,7 @@ export function CanvasEditor({
             <ArrowClockwiseIcon />
           </Button>
           <PrintNoteButton format={note.format} title={autosave.title} read={readDraft} />
-          <ExportButton format={note.format} title={autosave.title} read={readDraft} />
+          <ExportButton format="canvas" title={autosave.title} read={readDraft} />
           {actions}
           </>
         }

@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { zipSync, strToU8 } from "fflate";
 import type { NoteBackup } from "./backup-types";
 import type { DocContent } from "./types";
-import { decodeBackup, encodeBackup } from "./backup-file";
+import { backupHash, decodeBackup, encodeBackup } from "./backup-file";
 import { prepareRestoreLinks } from "./backup-links";
 
 const id = "11111111-1111-4111-8111-111111111111";
@@ -54,6 +54,26 @@ it("전용 백업 파일에서 한글 제목·서식과 배경 이미지 원본 
   expect(decoded.manifest).toEqual(backup);
   expect(decoded.images[path]).toEqual(image);
   expect(prepareRestoreLinks(decoded.manifest)).toBe(decoded.manifest);
+});
+
+it("PDF는 원본 한 개를 이력과 함께 보존하고 누락·변조·외부 경로를 거부한다", () => {
+  const copy = structuredClone(backup);
+  const key = `pdfs/${id}.pdf`;
+  const bytes = strToU8("%PDF-1.7\n%%EOF");
+  const content = { path: key, size: bytes.length, pages: 1, fileName: "한글.pdf" };
+  copy.notes[0] = { ...copy.notes[0], format: "pdf", version: 2, content };
+  copy.revisions.push({ id, note_id: id, format: "pdf", title: "한글", preview: "한글.pdf",
+    content, version: 1, kind: "initial", saved_at: date, created_at: date });
+  copy.pdfs = [{ path: key, sha256: backupHash(bytes) }];
+  const encode = (pdfs: Record<string, Uint8Array>) => encodeBackup(copy, { [path]: image }, pdfs);
+  const decoded = decodeBackup(encode({ [key]: bytes }));
+  expect([...decoded.pdfs[key]]).toEqual([...bytes]);
+  expect(decoded.manifest).toEqual(copy);
+  expect(prepareRestoreLinks(decoded.manifest)).toEqual(copy);
+  expect(() => encode({})).toThrow();
+  expect(() => encode({ [key]: strToU8("%PDF-1.6\n%%EOF") })).toThrow();
+  copy.revisions[0].content = { ...content, path: "다른계정/원본.pdf" };
+  expect(() => decodeBackup(encode({ [key]: bytes }))).toThrow();
 });
 
 it("ZIP 원본은 유지하고 일반 문서·Markdown·수정 이력의 실제 내부 링크만 분리한다", () => {

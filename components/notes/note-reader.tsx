@@ -13,6 +13,7 @@ import type {
   MarkdownContent,
   NoteContent,
   NoteFormat,
+  PdfContent,
 } from "@/lib/notes/types";
 import { CanvasShape } from "@/components/notes/canvas-figure";
 
@@ -31,6 +32,9 @@ export function NoteReader({
   content: NoteContent;
   surface?: CSSProperties;
 }) {
+  if (format === "pdf") {
+    return <p className="break-all p-5 text-sm">{(content as PdfContent).fileName}</p>;
+  }
   if (format === "canvas") {
     const elements = parseCanvasElements((content as { elements?: unknown }).elements);
     const size = canvasSize(elements);

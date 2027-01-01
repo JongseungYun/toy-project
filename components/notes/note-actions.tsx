@@ -37,6 +37,7 @@ export function NoteActions({
   pinned,
   tags,
   availableTags,
+  pdf = false,
 }: {
   noteId: string;
   folderId: string | null;
@@ -47,6 +48,7 @@ export function NoteActions({
   pinned: boolean;
   tags: string[];
   availableTags: string[] | null;
+  pdf?: boolean;
 }) {
   const t = useMessages();
   const [moving, setMoving] = useState(false);
@@ -64,12 +66,12 @@ export function NoteActions({
     <>
       <PinButton noteId={noteId} pinned={pinned} />
       <NoteTags noteId={noteId} tags={tags} available={availableTags} />
-      <BackgroundPicker
+      {!pdf && <BackgroundPicker
         background={background}
         onChange={(next) => setNoteBackground(noteId, next)}
-      />
+      />}
 
-      <ShareButton noteId={noteId} shareToken={shareToken} />
+      {!pdf && <ShareButton noteId={noteId} shareToken={shareToken} />}
 
       <Button
         variant="outline"

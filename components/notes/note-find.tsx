@@ -208,14 +208,14 @@ function FindBar({ content, input, initialQuery, close }: {
   );
 }
 
-export function useNoteFind(searchQuery: string | null) {
+export function useNoteFind(searchQuery: string | null, enabled = true) {
   const t = useMessages().find;
   const [request, setRequest] = useState<{ query: string; key: number } | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const close = useCallback(() => setRequest(null), []);
   useEffect(() => {
-    if (!searchQuery) return;
+    if (!enabled || !searchQuery) return;
     const revisit = () => setRequest(previous => ({ query: searchQuery, key: (previous?.key ?? 0) + 1 }));
     const frame = requestAnimationFrame(revisit);
     document.addEventListener(REVISIT_SEARCH_RESULT, revisit);
@@ -223,9 +223,10 @@ export function useNoteFind(searchQuery: string | null) {
       cancelAnimationFrame(frame);
       document.removeEventListener(REVISIT_SEARCH_RESULT, revisit);
     };
-  }, [searchQuery]);
+  }, [enabled, searchQuery]);
 
   useEffect(() => {
+    if (!enabled) return;
     function shortcut(event: KeyboardEvent) {
       if (event.defaultPrevented || event.isComposing || event.altKey || event.shiftKey ||
           !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "f") return;
@@ -236,10 +237,10 @@ export function useNoteFind(searchQuery: string | null) {
     }
     document.addEventListener("keydown", shortcut);
     return () => document.removeEventListener("keydown", shortcut);
-  }, []);
+  }, [enabled]);
   return {
     content,
-    button: (
+    button: enabled && (
       <Button type="button" variant="outline" size="icon-sm" aria-label={t.label}
         title={`${t.label} (Ctrl/⌘+F)`} aria-keyshortcuts="Control+F Meta+F"
         aria-expanded={!!request} onClick={() => setRequest(request ? null : { query: "", key: 0 })}>

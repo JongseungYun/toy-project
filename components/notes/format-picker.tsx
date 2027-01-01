@@ -1,14 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { importPdf } from "@/lib/notes/pdf-client";
 import {
+  FilePdfIcon,
   FileTextIcon,
   MarkdownLogoIcon,
   PencilSimpleIcon,
   PlusIcon,
 } from "@phosphor-icons/react";
 import { createNote } from "@/lib/notes/actions";
-import type { NoteFormat } from "@/lib/notes/types";
+import type { WritableFormat as NoteFormat } from "@/lib/notes/types";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -56,9 +59,9 @@ function FormatCards({
           type="button"
           disabled={pending}
           onClick={() => onPick(format)}
-          className="flex flex-col items-center gap-2 rounded-2xl border border-border bg-card p-4 text-center transition-colors hover:border-primary hover:bg-accent disabled:opacity-60"
+          className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1 rounded-2xl border border-border bg-card p-3 text-left transition-colors hover:border-primary hover:bg-accent disabled:opacity-60 sm:flex sm:flex-col sm:gap-2 sm:p-4 sm:text-center"
         >
-          <span className="flex h-16 w-full items-center justify-center rounded-xl bg-muted text-muted-foreground">
+          <span className="row-span-2 flex size-12 items-center justify-center rounded-xl bg-muted text-muted-foreground sm:h-16 sm:w-full">
             {picked === format ? (
               <Spinner className="size-7" />
             ) : (
@@ -90,6 +93,9 @@ export function FormatPicker({
   recent?: NoteFormat | null;
 }) {
   const t = useMessages();
+  const router = useRouter();
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [problem, setProblem] = useState("");
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState<NoteFormat | null>(null);
   const [pending, startTransition] = useTransition();
@@ -126,8 +132,30 @@ export function FormatPicker({
     });
   }
 
+  function upload(file: File) {
+    if (creating.current) return;
+    creating.current = true;
+    setPicked(null);
+    setProblem("");
+    startTransition(async () => {
+      try {
+        const result = await importPdf(file, folderId);
+        if ("error" in result) return setProblem(t.pdf[result.error]);
+        setOpen(false);
+        router.push(`/notes/${result.id}`);
+      } finally {
+        creating.current = false;
+      }
+    });
+  }
+
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={(value) => {
+      if (!pending) {
+        setOpen(value);
+        setProblem("");
+      }
+    }}>
       {variant === "card" && recent && (
         <Button type="button" ref={shortcutTarget} disabled={pending} onClick={() => pick(recent, true)}
           className="mb-1.5 w-full" aria-keyshortcuts="Alt+Shift+N"
@@ -154,7 +182,7 @@ export function FormatPicker({
           )
         }
       />
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{t.format.pickerTitle}</DialogTitle>
           <DialogDescription>
@@ -168,6 +196,18 @@ export function FormatPicker({
           picked={pending ? picked : null}
           t={t}
         />
+        <div className="grid gap-1.5 text-center text-xs text-muted-foreground">
+          <input type="file" ref={fileInput} hidden accept="application/pdf,.pdf" aria-label={t.pdf.importFile}
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = "";
+              if (file) upload(file);
+            }} />
+          <Button variant="outline" type="button" disabled={pending} onClick={() => fileInput.current?.click()}>
+            {pending && !picked ? <><Spinner />{t.pdf.opening}</> : <><FilePdfIcon />{t.pdf.importFile}</>}
+          </Button>
+          {problem ? <p role="alert" className="text-destructive">{problem}</p> : t.pdf.hint}
+        </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => setOpen(false)} disabled={pending}>
             {t.format.cancel}

@@ -181,7 +181,7 @@ export function NoteFrame({
   const locale = useLocale();
   const params = useSearchParams();
   const query = params.get("q");
-  const { button: findButton, bar: findBar, content: findContent } = useNoteFind(query);
+  const { button: findButton, bar: findBar, content: findContent } = useNoteFind(query, format !== "pdf");
   const router = useRouter();
   const [destination, setDestination] = useState<string | null>(null);
   const [linkError, setLinkError] = useState("");

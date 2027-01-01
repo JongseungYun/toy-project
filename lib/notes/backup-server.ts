@@ -1,5 +1,7 @@
 import { createClient, currentUser } from "@/lib/supabase/server";
 import { BACKGROUND_BUCKET } from "./background";
+import { PDF_BUCKET } from "./pdf";
+import type { PdfContent } from "./types";
 import {
   BackupError,
   MAX_BACKUP_BYTES,
@@ -29,8 +31,21 @@ export async function downloadNoteBackup() {
   const manifest: NoteBackup = { ...data, images: [] };
   const sourceToFile = new Map<string, string>();
   const images: Record<string, Uint8Array> = {};
+  const pdfs: Record<string, Uint8Array> = {};
   let expanded = new TextEncoder().encode(JSON.stringify(data)).byteLength;
   for (const note of manifest.notes) {
+    if (note.format === "pdf") {
+      const content = note.content as PdfContent;
+      if (!content.path.startsWith(`${user.id}/`)) throw new BackupError("exportFailed");
+      const { data: file, error } = await db.storage.from(PDF_BUCKET).download(content.path);
+      if (error || !file) throw new BackupError("exportFailed");
+      expanded += file.size;
+      if (expanded > MAX_EXPANDED_BYTES) throw new BackupError("tooLarge");
+      const path = `pdfs/${note.id}.pdf`;
+      pdfs[path] = new Uint8Array(await file.arrayBuffer());
+      (manifest.pdfs ??= []).push({ path, sha256: backupHash(pdfs[path]) });
+      content.path = path;
+    }
     if (note.background.kind !== "image") continue;
     const source = note.background.path;
     if (!source.startsWith(`${user.id}/`))
@@ -53,8 +68,11 @@ export async function downloadNoteBackup() {
     }
     note.background = { kind: "image", path };
   }
+  for (const revision of manifest.revisions) {
+    if (revision.format === "pdf") (revision.content as PdfContent).path = `pdfs/${revision.note_id}.pdf`;
+  }
   validateBackupManifest(manifest);
-  return encodeBackup(manifest, images);
+  return encodeBackup(manifest, images, pdfs);
 }
 
 async function readFile(request: Request) {

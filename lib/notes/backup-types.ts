@@ -53,6 +53,7 @@ export interface NoteBackup {
   notes: BackupNote[];
   revisions: BackupRevision[];
   images: BackupImage[];
+  pdfs?: { path: string; sha256: string }[];
 }
 export interface BackupSummary {
   createdAt: string;
@@ -61,6 +62,7 @@ export interface BackupSummary {
   trash: number;
   revisions: number;
   images: number;
+  pdfs?: number;
 }
 export interface BackupRestored {
   root_id: string;

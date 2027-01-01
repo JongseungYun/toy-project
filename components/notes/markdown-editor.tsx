@@ -159,7 +159,7 @@ export function MarkdownEditor({
         </button>
         <NoteOutline source={textarea} viewer={previewPanel} />
         <PrintNoteButton format={note.format} title={autosave.title} read={readDraft} />
-        <ExportButton format={note.format} title={autosave.title} read={readDraft} />
+          <ExportButton format="markdown" title={autosave.title} read={readDraft} />
         {actions}
         </>
       }

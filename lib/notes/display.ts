@@ -10,6 +10,7 @@ export function formatLabel(t: Messages, format: NoteFormat): string {
 
 /** 제목도 본문도 비었을 때 쓰는 이름. */
 export function untitledTitle(t: Messages, format: NoteFormat): string {
+  if (format === "pdf") return "PDF";
   if (format === "markdown") return t.format.untitledMarkdown;
   if (format === "canvas") return t.format.untitledCanvas;
   return t.format.untitledDoc;

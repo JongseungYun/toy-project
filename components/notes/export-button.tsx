@@ -20,7 +20,7 @@ export function ExportButton({
   title,
   read,
 }: {
-  format: NoteFormat;
+  format: Exclude<NoteFormat, "pdf">;
   title: string;
   /** 편집기가 지금 들고 있는 초안. 자동 저장이 쓰는 것과 같은 것이다. */
   read: () => { content: NoteContent; preview: string };

@@ -8,7 +8,7 @@ import { isNoteFormat, type NoteContent, type NoteFormat } from "@/lib/notes/typ
 
 /** 새 노트를 만들고 바로 편집 화면으로 보낸다. 지금 열려 있는 폴더 안에 만든다. */
 export async function createNote(format: NoteFormat, folderId: string | null = null, focusBody = false) {
-  if (!isNoteFormat(format)) {
+  if (!isNoteFormat(format) || format === "pdf") {
     throw new Error(`알 수 없는 형식입니다: ${format}`);
   }
 

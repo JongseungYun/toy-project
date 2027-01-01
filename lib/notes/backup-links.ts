@@ -39,7 +39,7 @@ export function prepareRestoreLinks(manifest: NoteBackup) {
   let hasLinks = false;
   function prepare(row: BackupNote | BackupRevision) {
     const { format, content } = row;
-    if (format === "canvas") return row;
+    if (format === "canvas" || format === "pdf") return row;
     const field = format === "doc" ? "html" : "source";
     const text = (content as Record<string, unknown>)[field];
     if (typeof text !== "string" || !/\/notes\//i.test(text)) return row;

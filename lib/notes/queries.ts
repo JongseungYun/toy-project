@@ -9,6 +9,7 @@ import type {
   NoteContent,
   NoteFormat,
   NoteSummary,
+  WritableFormat,
 } from "@/lib/notes/types";
 import {
   matchRanges,
@@ -48,15 +49,16 @@ export async function listNoteTags(): Promise<string[] | null> {
   return error || !Array.isArray(data) ? null : data;
 }
 
-export async function lastCreatedFormat(): Promise<NoteFormat | null> {
+export async function lastCreatedFormat(): Promise<WritableFormat | null> {
   const user = await currentUser();
   if (!user) return null;
   const supabase = await createClient();
   const { data } = await supabase.from("notes").select("format")
     .eq("owner_id", user.id).is("deleted_at", null)
+    .neq("format", "pdf")
     .order("created_at", { ascending: false }).order("id", { ascending: false })
     .limit(1).maybeSingle();
-  return isNoteFormat(data?.format) ? data.format : null;
+  return isNoteFormat(data?.format) && data.format !== "pdf" ? data.format : null;
 }
 
 function toSummary(row: Omit<NoteRow, "content" | "share_token">): NoteSummary {

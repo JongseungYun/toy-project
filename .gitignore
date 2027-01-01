@@ -20,6 +20,7 @@
 # next.js
 /.next/
 /.next-test-proxy/
+/public/pdfjs/
 /out/
 
 # production
