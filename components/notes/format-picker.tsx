@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { importPdf } from "@/lib/notes/pdf-client";
+import { usePdfPassword } from "./use-pdf-password";
 import {
   FilePdfIcon,
   FileTextIcon,
@@ -94,6 +95,7 @@ export function FormatPicker({
 }) {
   const t = useMessages();
   const router = useRouter();
+  const { requestPassword, dialog } = usePdfPassword();
   const fileInput = useRef<HTMLInputElement>(null);
   const [problem, setProblem] = useState("");
   const [open, setOpen] = useState(false);
@@ -139,7 +141,8 @@ export function FormatPicker({
     setProblem("");
     startTransition(async () => {
       try {
-        const result = await importPdf(file, folderId);
+        const result = await importPdf(file, folderId, requestPassword);
+        if (!result) return;
         if ("error" in result) return setProblem(t.pdf[result.error]);
         setOpen(false);
         router.push(`/notes/${result.id}`);
@@ -182,7 +185,7 @@ export function FormatPicker({
           )
         }
       />
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto data-[nested-dialog-open]:invisible sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{t.format.pickerTitle}</DialogTitle>
           <DialogDescription>
@@ -213,6 +216,7 @@ export function FormatPicker({
             {t.format.cancel}
           </Button>
         </DialogFooter>
+        {dialog}
       </DialogContent>
     </Dialog>
   );

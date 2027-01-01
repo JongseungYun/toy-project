@@ -4,6 +4,86 @@ import { signUpAndEnter } from "./support/account";
 import { backupAccount, backupRest, backupUrl } from "./support/backup";
 import { decodeBackup } from "../lib/notes/backup-file";
 
+test("암호 PDF는 가져오기와 첫 열람에 한 번, 이후 다시 열 때마다 비밀번호를 확인한다", async ({ page, request }, info) => {
+  test.setTimeout(150_000);
+  const account = await backupAccount(request, await signUpAndEnter(page));
+  const rest = backupRest(request, account);
+  const buffer = readFileSync("e2e/fixtures/protected.pdf");
+  const file = { name: "보호된 문서.pdf", mimeType: "application/pdf", buffer };
+  const password = "pdf-demo-42";
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const picker = page.getByLabel("PDF 가져오기", { exact: true });
+  const dialog = page.getByRole("dialog", { name: "PDF 비밀번호" });
+  const input = dialog.getByLabel("PDF 비밀번호", { exact: true });
+  const canvas = page.getByTestId("pdf-page");
+  const exposed: string[] = [];
+  page.on("request", req => {
+    if (req.url().includes(password) || req.postDataBuffer()?.includes(password)) exposed.push(req.method());
+  });
+  async function enter(value: string) {
+    await expect(input).toBeVisible({ timeout: 15000 });
+    await expect(input).toHaveValue("");
+    await input.fill(value);
+    await input.press("Enter");
+  }
+  await button("새 노트 만들기").first().click();
+  await picker.setInputFiles(file);
+  await expect(dialog).toBeVisible({ timeout: 20000 });
+  await dialog.getByRole("button", { name: "취소" }).click();
+  await expect(button("PDF 가져오기")).toBeEnabled();
+  expect(await rest.rows("notes")).toHaveLength(0);
+  await picker.setInputFiles(file);
+  await enter("incorrect");
+  await expect(dialog.getByRole("alert")).toContainText("다시 입력");
+  await page.screenshot({ path: info.outputPath("password-retry.png"), animations: "disabled" });
+  await enter(password);
+  await expect(canvas).toBeVisible({ timeout: 20000 });
+  await expect(dialog).toHaveCount(0);
+  await button("다음 페이지").click();
+  await button("확대").click();
+  await expect(canvas).toHaveAttribute("aria-label", "페이지 번호 2");
+  await page.reload();
+  await expect(input).toBeVisible({ timeout: 15000 });
+  await expect(canvas).toHaveCount(0);
+  await input.press("Escape");
+  await expect(page.getByText("비밀번호로 보호된 PDF입니다.")).toBeVisible();
+  await expect(button("원본 PDF 다운로드")).toBeDisabled();
+  await button("PDF 열기").click();
+  await enter("wrong");
+  await expect(dialog.getByRole("alert")).toBeVisible();
+  await enter(password);
+  await expect(canvas).toBeVisible();
+  const download = page.waitForEvent("download");
+  await button("원본 PDF 다운로드").click();
+  expect(readFileSync(await (await download).path()).equals(buffer)).toBe(true);
+  const [original] = await rest.rows("notes");
+  const zip = await page.request.get("/api/backup");
+  const bytes = await zip.body();
+  const { manifest, pdfs } = decodeBackup(bytes);
+  expect(JSON.stringify(manifest)).not.toContain(password);
+  expect(Buffer.from(pdfs[`pdfs/${original.id}.pdf`]).equals(buffer)).toBe(true);
+  const result = await page.request.post(`/api/backup/restore?requestId=${crypto.randomUUID()}&name=copy`, {
+    headers: { "Content-Type": "application/zip" }, data: bytes,
+  });
+  expect(result.ok()).toBe(true);
+  const [copy] = await rest.rows(`notes?id=neq.${original.id}`);
+  await button("새 노트 만들기").first().click();
+  await page.getByRole("button", { name: /일반 문서/ }).click();
+  await expect(page.getByTestId("note-body")).toBeVisible({ timeout: 15000 });
+  await page.getByTestId("note-item").filter({ hasText: "보호된 문서" }).click();
+  await enter(password);
+  await expect(canvas).toBeVisible();
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/notes/" + copy.id);
+  await expect(input).toBeVisible({ timeout: 15000 });
+  await expect(canvas).toHaveCount(0);
+  await page.screenshot({ path: info.outputPath("password-mobile.png"), animations: "disabled" });
+  await enter(password);
+  await expect(canvas).toBeVisible();
+  expect(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))).not.toContain(password);
+  expect(exposed).toEqual([]);
+});
+
 test("비공개 PDF를 가져와 읽고 원본과 제목 이력을 ZIP에서 복원한다", async ({ page, request }, info) => {
   test.setTimeout(180_000);
   const generator = await page.context().newPage();

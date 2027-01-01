@@ -6,7 +6,7 @@ import {
   MagnifyingGlassMinusIcon, MagnifyingGlassPlusIcon,
 } from "@phosphor-icons/react";
 import { createClient } from "@/lib/supabase/client";
-import { openPdf } from "@/lib/notes/pdf-client";
+import { openPdf, takeImportedPdf, type PdfDocument } from "@/lib/notes/pdf-client";
 import { PDF_BUCKET } from "@/lib/notes/pdf";
 import type { Note, PdfContent } from "@/lib/notes/types";
 import { useMessages } from "@/components/i18n-provider";
@@ -16,8 +16,7 @@ import { Input } from "@/components/ui/input";
 import { NoteFrame } from "./note-frame";
 import { NoteBacklinks } from "./note-backlinks";
 import { useNoteAutosave } from "./use-note-autosave";
-
-type PdfDocument = Awaited<ReturnType<typeof openPdf>>;
+import { usePdfPassword } from "./use-pdf-password";
 
 function PdfPages({ doc }: { doc: PdfDocument }) {
   const t = useMessages().pdf;
@@ -113,7 +112,8 @@ export function PdfViewer({ note, actions }: { note: Note; actions?: ReactNode }
   const applyRemote = useCallback(() => {}, []); // PDF 원본은 바뀌지 않고 제목만 복원한다.
   const autosave = useNoteAutosave({ note, readDraft, applyRemote });
   const [loaded, setLoaded] = useState<{ doc: PdfDocument; url: string } | null>(null);
-  const [failed, setFailed] = useState(false);
+  const { requestPassword, dialog } = usePdfPassword();
+  const [problem, setProblem] = useState<"locked" | "loadFailed" | null>(null);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -121,21 +121,37 @@ export function PdfViewer({ note, actions }: { note: Note; actions?: ReactNode }
     let doc: PdfDocument | undefined;
     let url: string | undefined;
     async function load() {
-      const { data, error } = await createClient().storage.from(PDF_BUCKET).download(path);
+      // 실제로 유지되는 뷰어만 가져오기에서 넘긴 문서를 받는다.
+      await Promise.resolve();
       if (cancelled) return;
-      if (error) throw error;
-      doc = await openPdf(data);
+      const imported = takeImportedPdf(path);
+      let file: Blob;
+      if (imported) {
+        file = imported.file;
+        doc = imported.doc;
+      } else {
+        const { data, error } = await createClient().storage.from(PDF_BUCKET).download(path);
+        if (cancelled) return;
+        if (error) throw error;
+        file = data;
+        const opened = await openPdf(file, requestPassword);
+        if (!opened) {
+          if (!cancelled) setProblem("locked");
+          return;
+        }
+        doc = opened;
+      }
       if (cancelled) return doc.loadingTask.destroy();
-      url = URL.createObjectURL(data);
+      url = URL.createObjectURL(file);
       setLoaded({ doc, url });
     }
-    load().catch(() => { if (!cancelled) setFailed(true); });
+    load().catch(() => { if (!cancelled) setProblem("loadFailed"); });
     return () => {
       cancelled = true;
       if (url) URL.revokeObjectURL(url);
       void doc?.loadingTask.destroy();
     };
-  }, [path, attempt]);
+  }, [path, attempt, requestPassword]);
 
   return (
     <NoteFrame
@@ -157,16 +173,17 @@ export function PdfViewer({ note, actions }: { note: Note; actions?: ReactNode }
       </>}
     >
       {loaded ? <PdfPages doc={loaded.doc} /> : (
-        <div className="flex flex-1 items-center justify-center gap-2 text-sm text-muted-foreground">
-          {failed ? <>
-            <span role="alert">{t.pdf.loadFailed}</span>
-            <Button variant="outline" onClick={() => { setFailed(false); setAttempt(attempt + 1); }}>
-              {t.library.readRetry}
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center text-sm text-muted-foreground">
+          {problem ? <>
+            <span role="status">{t.pdf[problem]}</span>
+            <Button variant="outline" onClick={() => { setProblem(null); setAttempt(attempt + 1); }}>
+              {problem === "locked" ? t.pdf.open : t.library.readRetry}
             </Button>
           </> : <><Spinner />{t.pdf.opening}</>}
         </div>
       )}
       <NoteBacklinks note={note} />
+      {dialog}
     </NoteFrame>
   );
 }

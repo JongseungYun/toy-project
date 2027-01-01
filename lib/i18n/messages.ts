@@ -145,6 +145,10 @@ export interface Messages {
     opening: string;
     invalid: string;
     locked: string;
+    password: string;
+    passwordHint: string;
+    incorrectPassword: string;
+    open: string;
     tooLarge: string;
     failed: string;
     loadFailed: string;
